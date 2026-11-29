@@ -28,6 +28,7 @@ class QTimer;
 
 #include "ui/frame_probe.h"
 #include "ui/av_sync_probe.h"
+#include "base/spsc_queue.h"
 #include "ui/video_input.h"
 
 class VideoItem : public QQuickRhiItem
@@ -150,7 +151,7 @@ private:
     void NotifyFrameSize();                                                                     // GUI 线程：帧尺寸变了才发信号
 
 
-    mutable QMutex mutex_;                                                                      // 视频线程写队列，渲染线程取走
+
     // 待上屏队列：最多 kPendingMax 帧，满了丢最旧的。
     // 5 帧 = 最坏 41.6ms 额外延迟（120Hz），换来把"晚到一两个 vsync"的帧排进去，而不是直接扔掉
     static constexpr int kQueueMaxLimit = 30;                                                   // 上限，防止配置写疯了把延迟拖成秒级
@@ -160,10 +161,13 @@ private:
         qint64 arrive_us = 0;                                                                   // 到达画布的时刻
         FrameTracePtr trace;                                                                    // 事件记录（只在开追踪时有）
     };
-    std::deque<PendingFrame> pending_;                                                          // 先进先出，渲染线程按顺序取
+    // 单生产者（视频线程）单消费者（渲染线程）无锁队列：容量 32，可用 31 格，够配置上限 30
+    qsc::base::SpscQueue<PendingFrame, 32> pending_;
     std::atomic<int> pending_max_{2};                                                           // 队列上限帧数，0 = 只留最新一帧
     std::size_t pending_peak_ = 0;                                                              // 这一秒队列水位峰值，探针用
-    QSize frame_size_;                                                                          // 最近一帧的尺寸，旋转时会变
+    // 帧尺寸拆成两个原子量：最后那层锁就是为了它，宽高分开读最多让宽高比错一帧，无害
+    std::atomic<int> frame_w_{0};                                                               // 最近一帧宽
+    std::atomic<int> frame_h_{0};                                                               // 最近一帧高
     QSize notified_size_;                                                                       // 已经通知给 QML 的尺寸
     std::atomic<bool> keep_aspect_{false};                                                      // true 保持宽高比居中，false 拉满
     FrameProbe *probe_ = nullptr;                                                                // 埋点：帧序号、分档、每秒统计

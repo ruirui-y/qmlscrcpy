@@ -144,8 +144,7 @@ QQuickRhiItemRenderer *VideoItem::createRenderer()
 
 QSize VideoItem::FrameSize() const
 {
-    QMutexLocker locker(&mutex_);
-    return frame_size_;
+    return QSize(frame_w_.load(), frame_h_.load());
 }
 
 bool VideoItem::KeepAspect() const
@@ -185,48 +184,46 @@ void VideoItem::Present(const Frame &frame)
     bool full = false;
     bool size_changed = false;
     {
-        QMutexLocker locker(&mutex_);
         // 队列上限来自配置：0 表示"只留最新一帧"，这时每来一帧都要把旧的扔掉
         const int limit = pending_max_.load();
-        if (limit <= 0 && !pending_.empty())
+        PendingFrame old;
+        if (limit <= 0)
         {
-            if (probe_->Enabled())
+            while (pending_.Pop(&old))
             {
-                dropped_trace = pending_.front().trace;
-                if (dropped_trace)
+                if (probe_->Enabled() && old.trace)
                 {
-                    dropped_alive_us = arrival.now_us - dropped_trace->arrive_us;
+                    dropped_trace = old.trace;
+                    dropped_alive_us = arrival.now_us - old.trace->arrive_us;
                 }
+                full = true;
             }
-            pending_.clear();
-            full = true;
         }
-        else if (limit > 0 && pending_.size() >= static_cast<std::size_t>(limit))
+        else
         {
-            // 队列满了：丢最旧的那帧（保留最新的画面，延迟不被拖长）
-            if (probe_->Enabled())
+            // 队列满：丢最旧的那帧（保留最新的画面，延迟不被拖长）
+            while (pending_.Size() >= static_cast<std::size_t>(limit) && pending_.Pop(&old))
             {
-                dropped_trace = pending_.front().trace;
-                if (dropped_trace)
+                if (probe_->Enabled() && old.trace)
                 {
-                    dropped_alive_us = arrival.now_us - dropped_trace->arrive_us;
+                    dropped_trace = old.trace;
+                    dropped_alive_us = arrival.now_us - old.trace->arrive_us;
                 }
+                full = true;
             }
-            pending_.pop_front();
-            full = true;
         }
 
-        size_changed = frame_size_ != frame.Size();
+        size_changed = QSize(frame_w_.load(), frame_h_.load()) != frame.Size();
         PendingFrame entry;
         entry.frame = frame;
         entry.arrive_us = arrival.now_us;
         entry.trace = trace;
-        pending_.push_back(entry);
-        pending_peak_ = std::max(pending_peak_, pending_.size());
-        frame_size_ = frame.Size();
+        pending_.Push(entry);
+        frame_w_.store(frame.Size().width());
+        frame_h_.store(frame.Size().height());
     }
     probe_->MarkArrived();
-    probe_->OnQueueDepth(static_cast<int>(pending_.size()));                                         // 队列水位
+    probe_->OnQueueDepth(static_cast<int>(pending_.Size()));                                 // 队列水位
     probe_->OnVideoPts(frame.PtsUs());                                                       // 设备端出帧节奏
     if (full)
     {
@@ -255,13 +252,11 @@ void VideoItem::Present(const Frame &frame)
 // 渲染线程调：取走最新一帧（连它的到达时刻和事件记录），没有就返回无效帧
 Frame VideoItem::TakePendingFrame(FrameTracePtr *trace_out, qint64 *arrive_us_out)
 {
-    QMutexLocker locker(&mutex_);
-    if (pending_.empty())
+    PendingFrame entry;
+    if (!pending_.Pop(&entry))
     {
         return Frame();
     }
-    const PendingFrame entry = pending_.front();
-    pending_.pop_front();
     if (trace_out != nullptr)
     {
         *trace_out = entry.trace;
@@ -329,10 +324,7 @@ void VideoItem::CloseDecoder()
 
 void VideoItem::Clear()
 {
-    {
-        QMutexLocker locker(&mutex_);
-        pending_.clear();
-    }
+    pending_.Clear();                                                                           // 断开时清空待上屏队列（此时读线程已停）
     // 断开时把按键重复计数一起清掉，下次连接不会从第 3 次重复开始
     input_->ResetKeys();
     update();
@@ -341,11 +333,7 @@ void VideoItem::Clear()
 // GUI 线程：帧尺寸变了才通知 QML（由 Present 投递过来，不再轮询）
 void VideoItem::NotifyFrameSize()
 {
-    QSize current_size;
-    {
-        QMutexLocker locker(&mutex_);
-        current_size = frame_size_;
-    }
+    const QSize current_size(frame_w_.load(), frame_h_.load());
 
     if (current_size != notified_size_)
     {

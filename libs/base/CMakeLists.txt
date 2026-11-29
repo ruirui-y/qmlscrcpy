@@ -9,6 +9,7 @@ add_library(qsc_base STATIC
     task_runner.h
     log.cpp
     log.h
+    spsc_queue.h
 )
 
 target_include_directories(qsc_base PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/..)
