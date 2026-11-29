@@ -504,7 +504,7 @@ build\windows-debug\bin\Debug\QmlScrcpy.exe
 | [GPU 渲染改造](docs/03-视频与解码/GPU渲染改造.md) | D3D11 RHI 路线：spike 验证、8 个坑、设备握手、零拷贝三次失败的完整证据 |
 | [D3D12 迁移](docs/03-视频与解码/D3D12迁移.md) | 从 FBO+OpenGL 换到 RHI+D3D12：FFmpeg 升级、五个坑、埋点与输入拆分 |
 | [零拷贝架构](docs/03-视频与解码/零拷贝架构.md) | 线程模型定稿、现在与未来的逐环节耗时对照、四个同步点 |
-| [音频转发](docs/03-视频与解码/音频转发.md) | 四步走的音频链路：三条 socket 握手、Opus 解码、读包限速的坑、待做的 WASAPI 与同步 |
+| [音频转发](docs/03-视频与解码/音频转发.md) | 四步走的音频链路：三条 socket 握手、Opus 解码、读包限速的坑、WASAPI 出声（默认开）、待做的同步 |
 | [视频链路与图形API演进全景图](docs/经验知识/视频链路与图形API演进全景图.md) | 四代演进一条因果链：软解 → D3D11 读回 → D3D11 零拷贝失败 → D3D12 + RHI 零拷贝，含对比表与各代卡点 |
 | [QTcpSocket 读取的两个陷阱](docs/经验知识/QTcpSocket读取的两个陷阱.md) | waitForReadyRead 只在有新数据时返回、read(n) 按还差多少要；附积压/耗时两个判据 |
 | [Git 使用](docs/04-构建与发布/git使用.md) | 分支模型、回退与找回、实验分支保命顺序、draft PR、本项目踩过的 git 坑 |
