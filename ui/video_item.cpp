@@ -204,6 +204,7 @@ void VideoItem::Present(const Frame &frame)
         frame_size_ = frame.Size();
     }
     probe_->MarkArrived();
+    probe_->OnVideoPts(frame.PtsUs());                                                       // 设备端出帧节奏
     if (replaced)
     {
         probe_->MarkDropped();

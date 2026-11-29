@@ -253,6 +253,7 @@ void VideoRhiRenderer::synchronize(QQuickRhiItem *item)
     {
         return;
     }
+    item_->MarkTaken();                                                                          // 记一笔"取走"：窗口不可见时这帧画不出来，不能算成丢帧
 
     // 两条路径对称：硬解只搬结构体（像素留显存），软解逐行搬两个平面
     if (frame.HasNative())

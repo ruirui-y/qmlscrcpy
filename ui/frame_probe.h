@@ -50,8 +50,10 @@ public:
     // ---- 视频线程 ----
     FrameArrival OnFrameArrived();                                                              // 到帧统一入口：取时刻、算间隔、分档、建追踪记录
     void MarkArrived();
+    void MarkTaken();                                                                           // 被 synchronize 取走（取走 ≠ 上屏，窗口不可见会卡在这一步）
     void MarkDropped();
     void OnReplaced(const FrameTracePtr &trace, qint64 alive_us);                               // 被新帧顶掉的旧帧
+    void OnVideoPts(qint64 pts_us);                                                             // 设备端时间戳：用来量手机真实的出帧间隔
 
     // ---- 渲染线程 ----
     void BeginSyncPass();                                                                       // 一轮 synchronize 开始
@@ -89,6 +91,7 @@ private:
     FrameTracePtr swapped_trace_;                                                               // 刚提交完、等着打印的那一帧
 
     QAtomicInt frames_arrived_;
+    QAtomicInt frames_taken_{0};                                                                // 取走计数：和上屏数的差就是"取走但没画出来"
     QAtomicInt frames_swapped_{0};
     QAtomicInt frames_dropped_{0};
     QAtomicInt lat_lt1_{0};
@@ -104,7 +107,21 @@ private:
     QAtomicInt swap_17_34_{0};
     QAtomicInt swap_gt34_{0};
 
+    int fps_last_taken_ = 0;                                                                    // 上一次结算时的取走总数
     qint64 last_swap_us_ = 0;
+    qint64 last_pts_us_ = 0;                                                                    // 上一帧的设备端 PTS，算手机出帧间隔
+    qint64 pts_sum_us_ = 0;                                                                     // 这一秒的 PTS 间隔累计，算平均
+    int pts_samples_ = 0;                                                                       // 这一秒参与统计的间隔数
+    // 分档细化到 1ms 以内：120Hz 是 8.33ms、60Hz 是 16.67ms，粗档看不出"到底踩在哪"
+    int pts_lt6_ = 0;                                                                           // <6ms（比 120Hz 还快，多见于连发）
+    int pts_6_75_ = 0;                                                                          // 6~7.5ms
+    int pts_75_88_ = 0;                                                                         // 7.5~8.8ms（正对 120Hz）
+    int pts_88_10_ = 0;                                                                         // 8.8~10ms
+    int pts_10_14_ = 0;                                                                         // 10~14ms
+    int pts_14_18_ = 0;                                                                         // 14~18ms（正对 60Hz）
+    int pts_gt18_ = 0;                                                                          // >18ms
+    qint64 pts_min_us_ = 0;                                                                     // 这一秒最小间隔
+    qint64 pts_max_us_ = 0;                                                                     // 这一秒最大间隔
     QAtomicInteger<qint64> lat_max_us_{0};
     QAtomicInteger<qint64> pass_arrive_us_{0};
     QAtomicInteger<qint64> pass_sync_us_{0};

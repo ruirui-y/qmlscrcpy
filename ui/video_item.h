@@ -95,6 +95,7 @@ public:
     void EndSyncPass(qint64 sync_start_us, qint64 arrive_us, const FrameTracePtr &trace) { probe_->EndSyncPass(sync_start_us, arrive_us, trace); }
     void MarkRenderEnd(qint64 draw_start_us, const FrameTracePtr &trace) { probe_->OnRenderEnd(draw_start_us, trace); }
     void MarkSwapped() { probe_->OnSwapped(); }
+    void MarkTaken() { probe_->MarkTaken(); }                                                   // 取走一帧：取走≠上屏
     void RecordConvert(qint64 record_us, qint64 wait_us) { probe_->RecordConvert(record_us, wait_us); } // 转色耗时交给探针统计
     // 音频时钟：返回"声卡此刻正在播的 PTS"，没开音频时返回 0（同步探针会跳过）
     void SetAudioClockGetter(std::function<qint64()> getter) { audio_clock_ = std::move(getter); }

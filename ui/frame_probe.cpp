@@ -112,6 +112,68 @@ void FrameProbe::MarkArrived()
     frames_arrived_.ref();
 }
 
+// 设备端 PTS 间隔：这是手机真实的出帧节奏，和我们"取走的时刻"不是一回事
+void FrameProbe::OnVideoPts(qint64 pts_us)
+{
+    if (pts_us <= 0)
+    {
+        return;
+    }
+    if (last_pts_us_ > 0)
+    {
+        const qint64 gap_us = pts_us - last_pts_us_;
+        if (gap_us > 0 && gap_us < 1000000)                                                      // 跳变（重连、清缓存）不算
+        {
+            ++pts_samples_;
+            pts_sum_us_ += gap_us;
+            if (pts_min_us_ == 0 || gap_us < pts_min_us_)
+            {
+                pts_min_us_ = gap_us;
+            }
+            if (gap_us > pts_max_us_)
+            {
+                pts_max_us_ = gap_us;
+            }
+            // 细档：120Hz = 8.33ms，60Hz = 16.67ms
+            if (gap_us < 6000)
+            {
+                ++pts_lt6_;
+            }
+            else if (gap_us < 7500)
+            {
+                ++pts_6_75_;
+            }
+            else if (gap_us < 8800)
+            {
+                ++pts_75_88_;
+            }
+            else if (gap_us < 10000)
+            {
+                ++pts_88_10_;
+            }
+            else if (gap_us < 14000)
+            {
+                ++pts_10_14_;
+            }
+            else if (gap_us < 18000)
+            {
+                ++pts_14_18_;
+            }
+            else
+            {
+                ++pts_gt18_;
+            }
+        }
+    }
+    last_pts_us_ = pts_us;
+}
+
+// 渲染线程取走一帧：它可能画出上屏，也可能因为窗口不可见而消失，后者不该算"丢"
+void FrameProbe::MarkTaken()
+{
+    frames_taken_.ref();
+}
+
 void FrameProbe::MarkDropped()
 {
     frames_dropped_.ref();
@@ -274,6 +336,13 @@ void FrameProbe::ReportSecond()
     fps_last_swapped_ = swapped;
     fps_ = second_swapped;
 
+    // 取走但没上屏：窗口被遮挡 / 最小化 / 正在重建时，帧被 synchronize 拿走却没能画出来。
+    // 这既不是我们的性能问题，也不是"被新帧顶掉"，必须单独计数，否则丢帧率会被它污染
+    const int taken = frames_taken_.loadRelaxed();
+    const int second_taken = taken - fps_last_taken_;
+    fps_last_taken_ = taken;
+    const int second_unshown = qMax(0, second_taken - second_swapped);
+
     const int dropped_second = dropped;
     frames_dropped_.storeRelaxed(0);
 
@@ -304,11 +373,12 @@ void FrameProbe::ReportSecond()
     const qint64 bytes = qsc::stream::VideoTraffic::Instance().TakeBytes();
     const double mbps = static_cast<double>(bytes) * 8.0 / 1000000.0;
 
-    qInfo().noquote() << QStringLiteral("[perf] 1s 到达 %1 帧，上屏 %2 帧，丢 %3（%4%），实际 %5 Mbps")
+    qInfo().noquote() << QStringLiteral("[perf] 1s 到达 %1 帧，上屏 %2 帧，丢 %3（%4%），取走未呈现 %5，实际 %6 Mbps")
                              .arg(second_arrived)
                              .arg(second_swapped)
                              .arg(dropped_second)
                              .arg(lat_total > 0 ? (dropped_second * 100 / qMax(1, second_arrived)) : 0)
+                             .arg(second_unshown)
                              .arg(mbps, 0, 'f', 1);
 
     if (lat_total > 0)
@@ -336,6 +406,38 @@ void FrameProbe::ReportSecond()
                                  .arg(percent(swap_17_34, swap_total))
                                  .arg(percent(swap_gt34, swap_total));
     }
+
+    // 设备端出帧间隔：这是手机真实的节奏，和"我们取走的时刻"是两回事
+    if (pts_samples_ > 0)
+    {
+        const auto pct = [this](int part) { return part * 100 / qMax(1, pts_samples_); };
+        qInfo().noquote() << QStringLiteral("[video] 1s 设备出帧间隔 <6 %1% / 6~7.5 %2% / 7.5~8.8 %3% / 8.8~10 %4% / 10~14 %5% / "
+                                           "14~18 %6% / >18 %7%｜平均 %8 ms，最小 %9，最大 %10，样本 %11")
+                                 .arg(pct(pts_lt6_))
+                                 .arg(pct(pts_6_75_))
+                                 .arg(pct(pts_75_88_))
+                                 .arg(pct(pts_88_10_))
+                                 .arg(pct(pts_10_14_))
+                                 .arg(pct(pts_14_18_))
+                                 .arg(pct(pts_gt18_))
+                                 .arg(pts_sum_us_ / 1000.0 / pts_samples_, 0, 'f', 2)
+                                 .arg(pts_min_us_ / 1000.0, 0, 'f', 2)
+                                 .arg(pts_max_us_ / 1000.0, 0, 'f', 2)
+                                 .arg(pts_samples_);
+    }
+
+    // 清零这一秒的 PTS 统计
+    pts_sum_us_ = 0;
+    pts_samples_ = 0;
+    pts_lt6_ = 0;
+    pts_6_75_ = 0;
+    pts_75_88_ = 0;
+    pts_88_10_ = 0;
+    pts_10_14_ = 0;
+    pts_14_18_ = 0;
+    pts_gt18_ = 0;
+    pts_min_us_ = 0;
+    pts_max_us_ = 0;
 
     Q_UNUSED(lat_lt1)
     Q_UNUSED(lat_1_2)
