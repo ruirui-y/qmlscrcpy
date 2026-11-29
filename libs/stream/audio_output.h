@@ -39,6 +39,7 @@ public:
 
     // 每秒统计用：这一秒欠载多少次、当前缓冲水位（毫秒）
     int TakeUnderruns();
+    int TakeTrimmedFrames();                                                                    // 取走这一秒因水位过高被裁掉的帧数
     int BufferedMs() const;
 
     struct Impl;                                                                                // 实现细节，播放线程要直接用它

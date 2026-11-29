@@ -51,7 +51,7 @@ void AudioDecodeProbe::OnPacket(int bytes, qint64 pts_us, int samples, qint64 re
 }
 
 // 一秒一行：包数、字节、样本、媒体时长、PTS 跨度、间隔、耗时、声卡水位与欠载
-void AudioDecodeProbe::ReportSecond(int underruns, int buffered_ms, qint64 playing_pts_us)
+void AudioDecodeProbe::ReportSecond(int underruns, int buffered_ms, qint64 playing_pts_us, int trimmed_frames)
 {
     if (!enabled_ || !window_.isValid())
     {
@@ -69,7 +69,7 @@ void AudioDecodeProbe::ReportSecond(int underruns, int buffered_ms, qint64 playi
                       << " 样本（" << media_ms << " ms），PTS 跨度 " << span_ms << " ms，最大到达间隔 "
                       << max_gap_us_ / 1000 << " ms，读 " << read_ns_ / 1000000 << " ms / 解码 "
                       << decode_ns_ / 1000000 << " ms，声卡缓冲 " << buffered_ms << " ms，欠载 " << underruns
-                      << " 次";
+                      << " 次，播到 " << playing_pts_us << "，裁剪 " << trimmed_frames << " 帧";
 
     Reset();
     window_.restart();

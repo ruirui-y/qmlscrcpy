@@ -87,4 +87,90 @@ private:
     std::atomic<std::size_t> tail_{0};                                                          // 生产者下标，只有生产者写
 };
 
-} // namespace qsc::base
+
+// 同一条流水线的"批量"版本：一次读/写一大段（音频样本这种按帧连续的数据）。
+// 生产者只写 write_，消费者只写 head_，与上面那个队列同一套内存序。
+template <typename T, std::size_t Capacity>
+class SpscRingBuffer
+{
+    static_assert(Capacity >= 2, "容量至少 2");
+    static_assert((Capacity & (Capacity - 1)) == 0, "容量必须是 2 的幂");
+
+public:
+    SpscRingBuffer() = default;
+    SpscRingBuffer(const SpscRingBuffer &) = delete;
+    SpscRingBuffer &operator=(const SpscRingBuffer &) = delete;
+
+    // 生产者：写进去几个，返回实际写入数量（放不下就少写，不覆盖旧数据）
+    std::size_t Write(const T *src, std::size_t count)
+    {
+        const std::size_t head = head_.load(std::memory_order_acquire);
+        const std::size_t tail = tail_.load(std::memory_order_relaxed);
+        const std::size_t used = (tail - head) & kMask;
+        const std::size_t space = kMask - used;                                                 // 留一格，用来区分满/空
+        const std::size_t n = count < space ? count : space;
+        for (std::size_t i = 0; i < n; ++i)
+        {
+            slots_[(tail + i) & kMask] = src[i];
+        }
+        if (n > 0)
+        {
+            tail_.store((tail + n) & kMask, std::memory_order_release);
+        }
+        return n;
+    }
+
+    // 消费者：读出来几个，返回实际读出数量
+    std::size_t Read(T *dst, std::size_t count)
+    {
+        const std::size_t head = head_.load(std::memory_order_relaxed);
+        const std::size_t tail = tail_.load(std::memory_order_acquire);
+        const std::size_t used = (tail - head) & kMask;
+        const std::size_t n = count < used ? count : used;
+        for (std::size_t i = 0; i < n; ++i)
+        {
+            dst[i] = slots_[(head + i) & kMask];
+        }
+        if (n > 0)
+        {
+            head_.store((head + n) & kMask, std::memory_order_release);
+        }
+        return n;
+    }
+
+    // 消费者：丢掉最旧的 n 个，返回实际丢掉几个（水位超了就靠它裁剪）
+    std::size_t Skip(std::size_t count)
+    {
+        const std::size_t head = head_.load(std::memory_order_relaxed);
+        const std::size_t tail = tail_.load(std::memory_order_acquire);
+        const std::size_t used = (tail - head) & kMask;
+        const std::size_t n = count < used ? count : used;
+        if (n > 0)
+        {
+            head_.store((head + n) & kMask, std::memory_order_release);
+        }
+        return n;
+    }
+
+    // 估算已写入元素个数；只给统计用
+    std::size_t Size() const
+    {
+        const std::size_t tail = tail_.load(std::memory_order_acquire);
+        const std::size_t head = head_.load(std::memory_order_acquire);
+        return (tail - head) & kMask;
+    }
+
+    // 清空：必须确保生产者也停了（断开连接时先停读线程）
+    void Clear()
+    {
+        head_.store(0, std::memory_order_relaxed);
+        tail_.store(0, std::memory_order_relaxed);
+    }
+
+private:
+    static constexpr std::size_t kMask = Capacity - 1;
+
+    std::array<T, Capacity> slots_{};
+    std::atomic<std::size_t> head_{0};                                                          // 消费者写
+    std::atomic<std::size_t> tail_{0};                                                          // 生产者写
+};} // namespace qsc::base

@@ -129,7 +129,7 @@ void AudioReader::run()
         probe.OnPacket(size, header.PtsUs(), samples, decode_start_ns - packet_start_ns,
                        clock.nsecsElapsed() - decode_start_ns);
         probe.ReportSecond(output_ready ? output_.TakeUnderruns() : 0, output_ready ? output_.BufferedMs() : 0,
-                         output_ready ? output_.PlayingPtsUs() : 0);
+                           output_ready ? output_.PlayingPtsUs() : 0, output_ready ? output_.TakeTrimmedFrames() : 0);
     }
 }
 

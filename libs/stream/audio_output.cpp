@@ -1,12 +1,11 @@
 #include "stream/audio_output.h"
 #include "base/log.h"
+#include "base/spsc_queue.h"
 
 #include <QDebug>
 #include <QThread>
 
 #include <atomic>
-#include <deque>
-#include <mutex>
 #include <vector>
 
 #include <windows.h>
@@ -22,7 +21,8 @@ constexpr int kChannels = 2;
 constexpr int kBytesPerSample = static_cast<int>(sizeof(float));
 constexpr int kFramesPerMs = kSampleRate / 1000;
 constexpr int kTargetBufferMs = 50;                                                             // 缓冲目标水位：60~90ms 是"够抗抖动 + 不拖声画偏差"的折中
-constexpr int kMaxBufferMs = 400;                                                               // 超过这个就丢最旧的
+constexpr int kSlackMs = 40;                                                                    // 超过目标这么多才裁剪
+constexpr std::size_t kRingFloats = 1u << 16;                                                   // 65536 个 float = 32768 帧 = 682ms（立体声）
 
 // 把 HRESULT 翻成能看懂的文字
 QString HResultText(HRESULT hr)
@@ -40,21 +40,20 @@ struct AudioOutput::Impl
     QThread *thread = nullptr;                                                                  // 播放线程
     std::atomic<bool> stop{false};
     std::atomic<int> underruns{0};
+    std::atomic<int> trimmed{0};                                                                // 这一秒因为水位过高被裁掉的帧数
 
-    std::mutex mutex;                                                                           // 保护 ring
-    std::vector<float> ring;                                                                    // 交错 float32
-    std::size_t head = 0;                                                                       // 读位置
-    std::size_t size = 0;                                                                       // 已有帧数
+    // 无锁双端：生产端只写、消费端只读，样本按帧连续存放（交错）
+    qsc::base::SpscRingBuffer<float, kRingFloats> ring;
+    std::atomic<qint64> playing_pts_us{0};                                                       // 最近一次消费到的时间戳
 
-    // 包边界：每写进一包记一条，声卡消费时从队头扣，用来算"现在播到哪个时间戳"。
-    // ring 里存活的数据始终等于所有包帧数之和 —— 丢弃也按整包丢，保持这个不变量
+    // 包边界：每写进一包记一条，消费端按帧数扣，用来算"现在播到哪个时间戳"。
+    // 也是单生产单消费，用同一个无锁队列；容量 256 包 ≈ 5 秒，够用
     struct PacketMark
     {
         qint64 pts_us = 0;                                                                      // 这一包起始帧的设备端时间戳
         std::size_t frames = 0;                                                                 // 还剩下的帧数（被部分消费时递减）
     };
-    std::deque<PacketMark> marks;
-    std::atomic<qint64> playing_pts_us{0};                                                       // 最近一次消费到的时间戳
+    qsc::base::SpscQueue<PacketMark, 256> marks;
 };
 
 namespace
@@ -107,45 +106,29 @@ protected:
 
             const UINT32 wanted_frames = available;
 
-            // 从环形缓冲取数据；不够就补静音，并记一次欠载
+            // 水位高于「目标 + slack」就先裁掉最旧的：消费端自己动读指针，不需要锁。
+            // 声卡消费速度和收包速度不会严格相等，只靠"满了才丢"会把延迟永久顶在最大值
+            const std::size_t target_frames = static_cast<std::size_t>(kTargetBufferMs * kFramesPerMs);
+            const std::size_t high_frames = static_cast<std::size_t>((kTargetBufferMs + kSlackMs) * kFramesPerMs);
+            const std::size_t buffered = impl_->ring.Size() / kChannels;
+            std::size_t trimmed_frames = 0;
+            if (buffered > high_frames && target_frames < buffered)
+            {
+                trimmed_frames = impl_->ring.Skip((buffered - target_frames) * kChannels) / kChannels;
+                impl_->trimmed.fetch_add(static_cast<int>(trimmed_frames));
+            }
+
+            // 裁掉的帧同样要吃进包边界，否则时间戳会整体偏后
+            AdvanceMarks(trimmed_frames);
+
+            // 再从环形缓冲取这一轮要的量；不够就补静音，并记一次欠载
             UINT32 got_frames = 0;
             {
-                std::lock_guard<std::mutex> lock(impl_->mutex);
-                got_frames = static_cast<UINT32>(std::min<std::size_t>(impl_->size, wanted_frames));
-                if (got_frames > 0)
-                {
-                    const std::size_t first_part =
-                        std::min<std::size_t>(got_frames, impl_->ring.size() / kChannels - impl_->head);
-                    std::copy_n(impl_->ring.data() + impl_->head * kChannels, first_part * kChannels,
-                                staging.data());
-                    if (got_frames > first_part)
-                    {
-                        std::copy_n(impl_->ring.data(), (got_frames - first_part) * kChannels,
-                                    staging.data() + first_part * kChannels);
-                    }
-                    impl_->head = (impl_->head + got_frames) % (impl_->ring.size() / kChannels);
-                    impl_->size -= got_frames;
-
-                    // 推进"正在播到哪个时间戳"：按包粒度从队头扣消费掉的帧数。
-                    // 部分消费时保留队头（时间戳仍是这包起点，最多差一包 20ms），够同步判断用
-                    std::size_t left = got_frames;
-                    while (left > 0 && !impl_->marks.empty())
-                    {
-                        auto &mark = impl_->marks.front();
-                        impl_->playing_pts_us.store(mark.pts_us);
-                        if (mark.frames <= left)
-                        {
-                            left -= mark.frames;
-                            impl_->marks.pop_front();
-                        }
-                        else
-                        {
-                            mark.frames -= left;
-                            left = 0;
-                        }
-                    }
-                }
+                const std::size_t want_floats = static_cast<std::size_t>(wanted_frames) * kChannels;
+                const std::size_t got_floats = impl_->ring.Read(staging.data(), want_floats);
+                got_frames = static_cast<UINT32>(got_floats / kChannels);
             }
+            AdvanceMarks(got_frames);
 
             auto *out = reinterpret_cast<float *>(buffer);
             if (got_frames > 0)
@@ -172,10 +155,43 @@ protected:
     }
 
 private:
+    // 把消费掉（或裁掉）的帧数记进包边界，顺带推进"正在播到哪个时间戳"。
+    // 半包没吃完就留在 front_mark_ 里（消费者自己的变量，不需要放回队列）
+    void AdvanceMarks(std::size_t frames)
+    {
+        while (frames > 0)
+        {
+            if (!has_front_mark_)
+            {
+                AudioOutput::Impl::PacketMark mark;
+                if (!impl_->marks.Pop(&mark))
+                {
+                    return;                                                                     // 生产者还没把包边界放进来，这一轮先不推进
+                }
+                front_mark_ = mark;
+                has_front_mark_ = true;
+                impl_->playing_pts_us.store(mark.pts_us);
+            }
+
+            if (front_mark_.frames <= frames)
+            {
+                frames -= front_mark_.frames;
+                has_front_mark_ = false;
+            }
+            else
+            {
+                front_mark_.frames -= frames;
+                frames = 0;
+            }
+        }
+    }
+
     IAudioClient *client_ = nullptr;
     IAudioRenderClient *render_ = nullptr;
     HANDLE event_ = nullptr;
     AudioOutput::Impl *impl_ = nullptr;
+    AudioOutput::Impl::PacketMark front_mark_;                                                               // 半包剩下的部分（消费端私有）
+    bool has_front_mark_ = false;
 };
 
 } // namespace
@@ -270,15 +286,10 @@ bool AudioOutput::Start(QString *error)
         return false;
     }
 
-    // 环形缓冲：按最大水位预分配
-    {
-        std::lock_guard<std::mutex> lock(impl_->mutex);
-        impl_->ring.assign(static_cast<std::size_t>(kMaxBufferMs * kFramesPerMs) * kChannels, 0.0f);
-        impl_->head = 0;
-        impl_->size = 0;
-    }
+    impl_->ring.Clear();                                                                        // 无锁环形缓冲是定长数组，不用分配
     impl_->stop.store(false);
     impl_->underruns.store(0);
+    impl_->trimmed.store(0);
 
     if (FAILED(client->Start()))
     {
@@ -315,47 +326,37 @@ void AudioOutput::Stop()
         impl_->thread = nullptr;
     }
 
-    std::lock_guard<std::mutex> lock(impl_->mutex);
-    impl_->size = 0;
-    impl_->head = 0;
-    impl_->marks.clear();
+    impl_->ring.Clear();
+    AudioOutput::Impl::PacketMark discarded;
+    while (impl_->marks.Pop(&discarded))
+    {
+    }
 }
 
-// 写一段交错 float32：缓冲满了先按 3 倍水位循环丢最旧的，保证永远是"最新听到的"
+// 写一段交错 float32：整包写进去，并记一条包边界；写不下的部分直接丢（不覆盖旧数据）
 void AudioOutput::Write(const float *interleaved, int frames, qint64 pts_us)
 {
-    if (interleaved == nullptr || frames <= 0 || impl_->ring.empty())
+    if (interleaved == nullptr || frames <= 0)
     {
         return;
     }
 
-    const std::size_t capacity = impl_->ring.size() / kChannels;
-    const std::size_t target_frames = static_cast<std::size_t>(kTargetBufferMs * kFramesPerMs);
-    const std::size_t slack_frames = static_cast<std::size_t>(40 * kFramesPerMs);               // 超过目标 40ms 才动手：留给突发不挤、也不让水位堆高
-    const std::size_t add = static_cast<std::size_t>(frames);
-
-    std::lock_guard<std::mutex> lock(impl_->mutex);
-
-    // 水位超过「目标 + 100ms」就整包丢掉最旧的、拉回目标：
-    // 声卡消费速度和收包速度不会严格相等，只靠"满了才扔"会把延迟永久顶在最大值
-    const std::size_t want = target_frames + slack_frames;
-    while (impl_->size + add > want && !impl_->marks.empty())
+    const std::size_t want_floats = static_cast<std::size_t>(frames) * kChannels;
+    const std::size_t got_floats = impl_->ring.Write(interleaved, want_floats);
+    const std::size_t got_frames = got_floats / kChannels;
+    if (got_frames == 0)
     {
-        const std::size_t drop = impl_->marks.front().frames;
-        impl_->head = (impl_->head + drop) % capacity;
-        impl_->size -= std::min(drop, impl_->size);
-        impl_->marks.pop_front();
+        return;                                                                                 // 缓冲满了：这一包直接放弃，消费端会按水位裁剪
     }
 
-    const std::size_t write_at = (impl_->head + impl_->size) % capacity;
-    for (std::size_t i = 0; i < add; ++i)
+    AudioOutput::Impl::PacketMark mark;
+    mark.pts_us = pts_us;
+    mark.frames = got_frames;
+    if (!impl_->marks.Push(mark))
     {
-        const std::size_t index = (write_at + i) % capacity;
-        impl_->ring[index * kChannels + 0] = interleaved[i * kChannels + 0];
-        impl_->ring[index * kChannels + 1] = interleaved[i * kChannels + 1];
+        // 包边界队列满了（正常不会，256 包 ≈ 5 秒）：这次不记，时间戳会短暂停住
+        impl_->playing_pts_us.store(pts_us);
     }
-    impl_->size += add;
-    impl_->marks.push_back({pts_us, add});
 }
 
 // 声卡此刻正在播的时间戳；没播过返回 0
@@ -370,11 +371,16 @@ int AudioOutput::TakeUnderruns()
     return impl_->underruns.exchange(0);
 }
 
+// 取走这一秒被裁掉的帧数（水位过高时丢的最旧数据）
+int AudioOutput::TakeTrimmedFrames()
+{
+    return impl_->trimmed.exchange(0);
+}
+
 // 当前缓冲水位，毫秒
 int AudioOutput::BufferedMs() const
 {
-    std::lock_guard<std::mutex> lock(const_cast<std::mutex &>(impl_->mutex));
-    return static_cast<int>(impl_->size / kFramesPerMs);
+    return static_cast<int>(impl_->ring.Size() / kChannels / kFramesPerMs);
 }
 
 } // namespace qsc::stream
