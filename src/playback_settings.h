@@ -21,7 +21,8 @@ public:
 
     int BitRate() const;                                                                        // bps
     int MaxFps() const;                                                                         // 0 = 不限
-    void ApplyVideo(int bit_rate, int max_fps);                                                 // 写进配置（画质）
+    int MaxSize() const;                                                                        // 长边上限，0 = 原生
+    void ApplyVideo(int bit_rate, int max_fps, int max_size = -1);                              // 写进配置（画质）；max_size < 0 表示不改
 
     bool Hardware() const;                                                                      // 硬解？
     void SetHardware(bool hardware);

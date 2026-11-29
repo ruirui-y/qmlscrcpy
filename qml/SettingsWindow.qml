@@ -9,10 +9,10 @@ Window
 {
     id: settingsWindow
 
-    width: 620
-    height: 580
-    minimumWidth: 620
-    minimumHeight: 520
+    width: 680
+    height: 640
+    minimumWidth: 680
+    minimumHeight: 560
     visible: false
     color: "#14161a"
     flags: Qt.Window | Qt.FramelessWindowHint
@@ -87,6 +87,16 @@ Window
     function bitrateIndex(mbps)
     {
         const index = bitrateValues.indexOf(mbps)
+        return index >= 0 ? index : 0
+    }
+
+    // 分辨率候选：0 = 原生，其余是长边像素；实测 1440 是解码成本与画质的拐点
+    property var sizeValues: [0, 1920, 1440, 1080, 720]
+    property var sizeOptions: [qsTr("原生（最清晰）"), "1920", qsTr("1440（推荐）"), "1080", "720"]
+
+    function sizeIndex(value)
+    {
+        const index = sizeValues.indexOf(value)
         return index >= 0 ? index : 0
     }
 
@@ -399,6 +409,10 @@ Window
                     color: "#7c8698"
                     font.pixelSize: 11
                 }
+
+
+
+
                 Item
                 {
                     Layout.fillWidth: true
@@ -432,6 +446,126 @@ Window
                             settingsWindow.appliedMbps = settingsWindow.selectedMbps
                         }
                     }
+                }
+            }
+
+            // 分辨率单独一行：和码率挤一行会把右侧顶出窗口
+            RowLayout
+            {
+                Layout.fillWidth: true
+                spacing: 8
+
+                Text
+                {
+                    text: qsTr("分辨率")
+                    color: "#cdd4de"
+                    font.pixelSize: 12
+                }
+
+                ComboBox
+                {
+                    id: sizeBox
+                    Layout.preferredWidth: 190
+                    Layout.preferredHeight: 28
+                    font.pixelSize: 12
+                    model: sizeOptions
+
+                    ToolTip.visible: hovered
+                    ToolTip.text: qsTr("长边像素：压得越低越省解码和带宽，画质也越糊；1440 是实测拐点")
+
+                    background: Rectangle
+                    {
+                        radius: 6
+                        color: "#151920"
+                        border.width: 1
+                        border.color: sizeBox.activeFocus ? "#3f8fdd" : "#2c323c"
+                    }
+
+                    contentItem: Text
+                    {
+                        leftPadding: 8
+                        text: sizeBox.displayText
+                        color: "#d8dee9"
+                        font: sizeBox.font
+                        verticalAlignment: Text.AlignVCenter
+                        elide: Text.ElideRight
+                    }
+
+                    indicator: Text
+                    {
+                        x: sizeBox.width - width - 8
+                        y: (sizeBox.height - height) / 2
+                        text: "▾"
+                        color: "#7c8698"
+                        font.pixelSize: 12
+                    }
+
+                    delegate: ItemDelegate
+                    {
+                        width: sizeBox.width
+                        height: 28
+                        highlighted: sizeBox.highlightedIndex === index
+
+                        contentItem: Text
+                        {
+                            leftPadding: 8
+                            text: modelData
+                            color: highlighted ? "#ffffff" : "#cdd4de"
+                            font: sizeBox.font
+                            verticalAlignment: Text.AlignVCenter
+                        }
+
+                        background: Rectangle
+                        {
+                            color: highlighted ? "#2a3442" : "transparent"
+                        }
+                    }
+
+                    popup: Popup
+                    {
+                        width: sizeBox.width
+                        y: sizeBox.height
+                        implicitHeight: contentItem.implicitHeight + 2
+                        padding: 1
+
+                        background: Rectangle
+                        {
+                            radius: 6
+                            color: "#1a1f27"
+                            border.width: 1
+                            border.color: "#2c323c"
+                        }
+
+                        contentItem: ListView
+                        {
+                            clip: true
+                            implicitHeight: contentHeight
+                            model: sizeBox.popup.visible ? sizeBox.delegateModel : null
+                            currentIndex: sizeBox.highlightedIndex
+                        }
+                    }
+
+                    Component.onCompleted:
+                    {
+                        currentIndex = settingsWindow.sizeIndex(deviceController.videoMaxSize)
+                    }
+
+                    onActivated:
+                    {
+                        deviceController.videoMaxSize = settingsWindow.sizeValues[index]
+                    }
+                }
+
+                Text
+                {
+                    text: qsTr("改完会重连一次生效")
+                    color: "#7c8698"
+                    font.pixelSize: 11
+                }
+
+                Item
+                {
+                    Layout.fillWidth: true
                 }
             }
 
@@ -655,8 +789,6 @@ Window
                     Layout.fillWidth: true
                 }
             }
-
-
 
             // ── 快捷键 ──
             SectionTitle

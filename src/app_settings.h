@@ -73,6 +73,7 @@ public:
 
     // [video] 段
     int VideoMaxSize() const;                                                                   // 长边上限，0 = 设备原生分辨率
+    void SetVideoMaxSize(int max_size);                                                         // 界面里改分辨率，下次连接生效
     // 有线和无线各一套画质参数：serial 带冒号（IP:端口）算无线
     static QString VideoProfile(const QString &serial);
     int VideoBitRate(const QString &profile = QString()) const;

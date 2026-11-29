@@ -528,6 +528,12 @@ void AppSettings::SetVideoMaxFps(int max_fps, const QString &profile)
 }
 
 // 长边上限，0 = 设备原生分辨率
+// 界面里改分辨率：写 config.ini，重连后才生效
+void AppSettings::SetVideoMaxSize(int max_size)
+{
+    SetValue("video_wired/max_size", max_size);
+}
+
 int AppSettings::VideoMaxSize() const
 {
     return GetInt("video_wired/max_size");

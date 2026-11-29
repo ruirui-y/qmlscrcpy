@@ -42,6 +42,7 @@ class DeviceController : public QObject, public ControlWriter
     Q_PROPERTY(int videoBitRate READ VideoBitRate NOTIFY SigVideoSettingsChanged)
     Q_PROPERTY(int videoMaxFps READ VideoMaxFps NOTIFY SigVideoSettingsChanged)
     Q_PROPERTY(QString videoProfile READ VideoProfile NOTIFY SigVideoSettingsChanged)
+    Q_PROPERTY(int videoMaxSize READ VideoMaxSize WRITE SetVideoMaxSize NOTIFY SigVideoSettingsChanged)  // 长边上限，0 = 原生
     Q_PROPERTY(QObject *wifiStatus READ WifiStatusObject CONSTANT)                                   // WiFi 健康状态，只有无线连接时 available 为 true
     Q_PROPERTY(bool audioEnabled READ AudioEnabled WRITE SetAudioEnabled NOTIFY SigAudioEnabledChanged)           // 是否转发设备声音
     Q_PROPERTY(bool decodeHardware READ DecodeHardware WRITE SetDecodeHardware NOTIFY SigDecodeSettingsChanged)  // 硬解/软解
@@ -66,6 +67,8 @@ public:
     bool ShowConsole() const;                                                                   // 控制台窗口当前显示着没有
     int VideoBitRate() const;                                                                   // 当前生效的码率（bps）
     int VideoMaxFps() const;                                                                    // 当前生效的帧率上限，0 = 不限
+    int VideoMaxSize() const;                                                                   // 当前生效的长边上限，0 = 原生
+    void SetVideoMaxSize(int max_size);                                                         // 界面用：改分辨率并重连生效
     QString VideoProfile() const;
     QObject *WifiStatusObject() { return &wifi_status_; }                                       // WiFi 状态对象，QML 通过它读 summary / level
     bool IsConnected() const override;                                                          // 会话建起来没有，投屏窗靠它决定要不要显示

@@ -30,13 +30,23 @@ int PlaybackSettings::MaxFps() const
     return AppSettings().VideoMaxFps(profile_);
 }
 
-// 写进配置：码率和帧率是 server 启动参数，真正生效要重连，由调用方负责
-void PlaybackSettings::ApplyVideo(int bit_rate, int max_fps)
+// 写进配置：码率、帧率、分辨率都是 server 启动参数，真正生效要重连，由调用方负责
+void PlaybackSettings::ApplyVideo(int bit_rate, int max_fps, int max_size)
 {
     AppSettings settings;
     settings.SetVideoBitRate(bit_rate, profile_);
     settings.SetVideoMaxFps(max_fps, profile_);
+    if (max_size >= 0)
+    {
+        settings.SetVideoMaxSize(max_size);
+    }
     emit SigVideoChanged();
+}
+
+// 当前生效的长边上限，0 表示原生分辨率
+int PlaybackSettings::MaxSize() const
+{
+    return AppSettings().VideoMaxSize();
 }
 
 bool PlaybackSettings::Hardware() const

@@ -251,6 +251,12 @@ int DeviceController::VideoMaxFps() const
     return settings_->MaxFps();
 }
 
+// 当前生效的长边上限，0 表示原生分辨率
+int DeviceController::VideoMaxSize() const
+{
+    return settings_->MaxSize();
+}
+
 // 当前用的是哪一档画质参数：有线还是无线
 QString DeviceController::VideoProfile() const
 {
@@ -382,6 +388,35 @@ void DeviceController::ApplyVideoSettings(int bit_rate, int max_fps)
     QCoreApplication::processEvents();
 
     // scrcpy 的码率和帧率只在 server 启动时生效，所以只能断开重连
+    Disconnect();
+    if (!serial.isEmpty())
+    {
+        Connect(serial);
+    }
+}
+
+// 界面改分辨率：只动 max_size，码率帧率保持当前值；连着就重连生效
+void DeviceController::SetVideoMaxSize(int max_size)
+{
+    if (VideoMaxSize() == max_size)
+    {
+        return;
+    }
+
+    settings_->SetProfile(video_profile_);
+    settings_->ApplyVideo(VideoBitRate(), VideoMaxFps(), max_size);
+    emit SigVideoSettingsChanged();
+    qInfo() << "[video] 分辨率长边改到" << (max_size == 0 ? "原生" : QString::number(max_size));
+
+    if (session_ == nullptr || reader_ == nullptr)
+    {
+        SetStatus(QStringLiteral("分辨率：下次连接生效"));
+        return;
+    }
+
+    const QString serial = device_name_;
+    SetStatus(QStringLiteral("按新的分辨率重连中（1~2 秒）…"));
+    QCoreApplication::processEvents();
     Disconnect();
     if (!serial.isEmpty())
     {
