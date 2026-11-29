@@ -617,7 +617,7 @@ void DeviceController::ApplyConnected(const qsc::session::ConnectResult &result)
     // 音频 socket：拿到就交给独立线程读（第一步只统计，第二步接解码和声卡）
     if (QTcpSocket *audio = session_->TakeAudioSocket())
     {
-        audio_reader_ = new qsc::stream::AudioReader(audio);
+        audio_reader_ = new qsc::stream::AudioReader(audio, session_->AudioCodecId());
         audio->setParent(nullptr);
         audio->moveToThread(audio_reader_);
         QObject::connect(audio_reader_, &qsc::stream::AudioReader::SigFailed, this, [this](const QString &reason)
