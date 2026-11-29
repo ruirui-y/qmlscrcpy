@@ -9,6 +9,7 @@
 #include <QSize>
 
 #include <atomic>
+#include <deque>
 #include <functional>
 #include <memory>
 
@@ -95,6 +96,9 @@ public:
     void EndSyncPass(qint64 sync_start_us, qint64 arrive_us, const FrameTracePtr &trace) { probe_->EndSyncPass(sync_start_us, arrive_us, trace); }
     void MarkRenderEnd(qint64 draw_start_us, const FrameTracePtr &trace) { probe_->OnRenderEnd(draw_start_us, trace); }
     void MarkSwapped() { probe_->OnSwapped(); }
+    // 队列深度：界面里改了立刻生效，不用重连
+    void SetPendingMax(int frames) { pending_max_.store(qBound(0, frames, kQueueMaxLimit)); }
+    int PendingMax() const { return pending_max_.load(); }
     void MarkTaken() { probe_->MarkTaken(); }                                                   // 取走一帧：取走≠上屏
     void RecordConvert(qint64 record_us, qint64 wait_us) { probe_->RecordConvert(record_us, wait_us); } // 转色耗时交给探针统计
     // 音频时钟：返回"声卡此刻正在播的 PTS"，没开音频时返回 0（同步探针会跳过）
@@ -140,11 +144,19 @@ private:
     void NotifyFrameSize();                                                                     // GUI 线程：帧尺寸变了才发信号
 
 
-    mutable QMutex mutex_;                                                                      // 视频线程写 pending_，渲染线程取走
-    qsc::stream::Frame pending_;                                                                // 最新一帧，等渲染线程取走
-    qint64 pending_arrive_us_ = 0;                                                              // 待渲染帧的到达时刻
-    bool has_pending_ = false;
-    FrameTracePtr pending_trace_;                                                               // 待渲染帧的事件记录
+    mutable QMutex mutex_;                                                                      // 视频线程写队列，渲染线程取走
+    // 待上屏队列：最多 kPendingMax 帧，满了丢最旧的。
+    // 5 帧 = 最坏 41.6ms 额外延迟（120Hz），换来把"晚到一两个 vsync"的帧排进去，而不是直接扔掉
+    static constexpr int kQueueMaxLimit = 30;                                                   // 上限，防止配置写疯了把延迟拖成秒级
+    struct PendingFrame
+    {
+        qsc::stream::Frame frame;                                                               // 解码后的画面
+        qint64 arrive_us = 0;                                                                   // 到达画布的时刻
+        FrameTracePtr trace;                                                                    // 事件记录（只在开追踪时有）
+    };
+    std::deque<PendingFrame> pending_;                                                          // 先进先出，渲染线程按顺序取
+    std::atomic<int> pending_max_{2};                                                           // 队列上限帧数，0 = 只留最新一帧
+    std::size_t pending_peak_ = 0;                                                              // 这一秒队列水位峰值，探针用
     QSize frame_size_;                                                                          // 最近一帧的尺寸，旋转时会变
     QSize notified_size_;                                                                       // 已经通知给 QML 的尺寸
     std::atomic<bool> keep_aspect_{false};                                                      // true 保持宽高比居中，false 拉满

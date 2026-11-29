@@ -180,32 +180,55 @@ void VideoItem::Present(const Frame &frame)
     const FrameArrival arrival = probe_->OnFrameArrived();
     const FrameTracePtr trace = arrival.trace;
 
-    FrameTracePtr replaced_trace;
-    qint64 replaced_alive_us = 0;
-    bool replaced = false;
+    FrameTracePtr dropped_trace;
+    qint64 dropped_alive_us = 0;
+    bool full = false;
     bool size_changed = false;
     {
         QMutexLocker locker(&mutex_);
-        // 只留最新一帧：视频线程比渲染快的时候，旧帧直接覆盖，不排队
-        replaced = has_pending_;
-        if (replaced && probe_->Enabled())
+        // 队列上限来自配置：0 表示"只留最新一帧"，这时每来一帧都要把旧的扔掉
+        const int limit = pending_max_.load();
+        if (limit <= 0 && !pending_.empty())
         {
-            replaced_trace = pending_trace_;
-            replaced_alive_us = arrival.now_us - pending_trace_->arrive_us;
+            if (probe_->Enabled())
+            {
+                dropped_trace = pending_.front().trace;
+                if (dropped_trace)
+                {
+                    dropped_alive_us = arrival.now_us - dropped_trace->arrive_us;
+                }
+            }
+            pending_.clear();
+            full = true;
         }
+        else if (limit > 0 && pending_.size() >= static_cast<std::size_t>(limit))
+        {
+            // 队列满了：丢最旧的那帧（保留最新的画面，延迟不被拖长）
+            if (probe_->Enabled())
+            {
+                dropped_trace = pending_.front().trace;
+                if (dropped_trace)
+                {
+                    dropped_alive_us = arrival.now_us - dropped_trace->arrive_us;
+                }
+            }
+            pending_.pop_front();
+            full = true;
+        }
+
         size_changed = frame_size_ != frame.Size();
-        pending_ = frame;
-        pending_arrive_us_ = arrival.now_us;
-        if (probe_->Enabled())
-        {
-            pending_trace_ = trace;
-        }
-        has_pending_ = true;
+        PendingFrame entry;
+        entry.frame = frame;
+        entry.arrive_us = arrival.now_us;
+        entry.trace = trace;
+        pending_.push_back(entry);
+        pending_peak_ = std::max(pending_peak_, pending_.size());
         frame_size_ = frame.Size();
     }
     probe_->MarkArrived();
+    probe_->OnQueueDepth(static_cast<int>(pending_.size()));                                         // 队列水位
     probe_->OnVideoPts(frame.PtsUs());                                                       // 设备端出帧节奏
-    if (replaced)
+    if (full)
     {
         probe_->MarkDropped();
     }
@@ -216,10 +239,10 @@ void VideoItem::Present(const Frame &frame)
         QMetaObject::invokeMethod(this, [this]() { NotifyFrameSize(); }, Qt::QueuedConnection);
     }
 
-    // 被顶掉的帧当场结算：它从到达到被覆盖活了多久
-    if (replaced_trace)
+    // 被丢掉的那帧当场结算：它从到达到被丢弃活了多久
+    if (dropped_trace)
     {
-        probe_->OnReplaced(replaced_trace, replaced_alive_us);
+        probe_->OnReplaced(dropped_trace, dropped_alive_us);
     }
 
     // 到帧就排队请求一次重绘：视频线程直接调 update() 不安全，投递到 GUI 线程执行
@@ -233,23 +256,21 @@ void VideoItem::Present(const Frame &frame)
 Frame VideoItem::TakePendingFrame(FrameTracePtr *trace_out, qint64 *arrive_us_out)
 {
     QMutexLocker locker(&mutex_);
-    if (!has_pending_)
+    if (pending_.empty())
     {
         return Frame();
     }
-    const Frame frame = pending_;
+    const PendingFrame entry = pending_.front();
+    pending_.pop_front();
     if (trace_out != nullptr)
     {
-        *trace_out = pending_trace_;
+        *trace_out = entry.trace;
     }
     if (arrive_us_out != nullptr)
     {
-        *arrive_us_out = pending_arrive_us_;
+        *arrive_us_out = entry.arrive_us;
     }
-    pending_ = Frame();
-    pending_trace_.reset();
-    has_pending_ = false;
-    return frame;
+    return entry.frame;
 }
 
 // 渲染线程调：把 Qt RHI 的 D3D12 设备存下来。FFmpeg 关闭硬件上下文时会 Release 这个设备，
@@ -310,8 +331,7 @@ void VideoItem::Clear()
 {
     {
         QMutexLocker locker(&mutex_);
-        pending_ = Frame();
-        has_pending_ = false;
+        pending_.clear();
     }
     // 断开时把按键重复计数一起清掉，下次连接不会从第 3 次重复开始
     input_->ResetKeys();

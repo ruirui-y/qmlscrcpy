@@ -252,6 +252,29 @@ int DeviceController::VideoMaxFps() const
 }
 
 // 当前生效的长边上限，0 表示原生分辨率
+// 待上屏队列深度：0 = 只留最新一帧
+int DeviceController::QueueDepth() const
+{
+    return AppSettings().QueueDepth();
+}
+
+// 界面改队列深度：写配置并立刻作用到画布（不重连，随时能调）
+void DeviceController::SetQueueDepth(int depth)
+{
+    const int bounded = qBound(0, depth, 30);
+    if (QueueDepth() == bounded)
+    {
+        return;
+    }
+    AppSettings().SetQueueDepth(bounded);
+    if (video_ != nullptr)
+    {
+        video_->Surface()->SetPendingMax(bounded);
+    }
+    emit SigQueueDepthChanged();
+    qInfo() << "[video] 待上屏队列深度改成" << bounded << "帧";
+}
+
 int DeviceController::VideoMaxSize() const
 {
     return settings_->MaxSize();
@@ -682,6 +705,8 @@ void DeviceController::ApplyConnected(const qsc::session::ConnectResult &result)
     {
         SetStatus(QStringLiteral("视频出错：%1").arg(reason));
     });
+    // 队列深度是渲染侧行为，连接时按配置推一次；界面里改了会立刻再推
+    video_->Surface()->SetPendingMax(AppSettings().QueueDepth());
     reader_->start();
 
     // 音频 socket：拿到就交给独立线程读（第一步只统计，第二步接解码和声卡）

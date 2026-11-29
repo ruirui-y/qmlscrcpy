@@ -528,6 +528,17 @@ void AppSettings::SetVideoMaxFps(int max_fps, const QString &profile)
 }
 
 // 长边上限，0 = 设备原生分辨率
+// 待上屏队列深度：0 表示只留最新一帧
+int AppSettings::QueueDepth() const
+{
+    return qBound(0, GetInt("video/queue_depth"), 30);
+}
+
+void AppSettings::SetQueueDepth(int depth)
+{
+    SetValue("video/queue_depth", qBound(0, depth, 30));
+}
+
 // 界面里改分辨率：写 config.ini，重连后才生效
 void AppSettings::SetVideoMaxSize(int max_size)
 {

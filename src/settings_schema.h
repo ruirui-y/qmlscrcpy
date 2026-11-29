@@ -74,6 +74,9 @@ inline constexpr SettingEntry kSettings[] = {
     {"video_wireless/max_fps", "0", SettingKind::Int, "video_wireless", "同上，无线连接的帧率上限；0 = 不限", false,
      0, 240},
 
+    {"video/queue_depth", "2", SettingKind::Int, "video",
+     "待上屏队列深度（不含正在画的那一帧）：0 = 只留最新一帧（最跟手）；越大越顺滑，但排队会拉高延迟", false, 0, 30},
+
     {"decode/hardware", "true", SettingKind::Bool, "decode", "硬解：true = d3d12va 硬解，false = 软解", false,
      kNoLimit, kNoLimit},
     {"decode/threads", "4", SettingKind::Int, "decode", "软解线程数：1~8，只在软解时生效（少了送包阻塞，多了攒帧）",

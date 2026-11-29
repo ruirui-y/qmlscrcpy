@@ -569,6 +569,64 @@ Window
                 }
             }
 
+            // 队列深度：0 = 只留最新一帧（延迟最低），越大越顺滑但排队会拉高延迟
+            RowLayout
+            {
+                Layout.fillWidth: true
+                spacing: 8
+
+                Text
+                {
+                    text: qsTr("队列深度")
+                    color: "#cdd4de"
+                    font.pixelSize: 12
+                }
+
+                TextField
+                {
+                    id: queueField
+                    Layout.preferredWidth: 70
+                    Layout.preferredHeight: 28
+                    text: String(deviceController.queueDepth)
+                    color: "#d8dee9"
+                    font.pixelSize: 12
+                    leftPadding: 8
+                    horizontalAlignment: TextInput.AlignHCenter
+                    validator: IntValidator
+                    {
+                        bottom: 0
+                        top: 30
+                    }
+                    background: Rectangle
+                    {
+                        radius: 6
+                        color: "#151920"
+                        border.width: 1
+                        border.color: queueField.activeFocus ? "#3f8fdd" : "#2c323c"
+                    }
+
+                    onEditingFinished:
+                    {
+                        const value = parseInt(text)
+                        deviceController.queueDepth = isNaN(value) ? deviceController.queueDepth : value
+                        text = String(deviceController.queueDepth)
+                    }
+                }
+
+                Text
+                {
+                    text: qsTr("0~30 帧：0 只留最新一帧、最跟手；越大越顺滑但延迟越高，改完立即生效")
+                    color: "#7c8698"
+                    font.pixelSize: 11
+                }
+
+                Item
+                {
+                    Layout.fillWidth: true
+                }
+            }
+
+
             Rectangle
             {
                 Layout.fillWidth: true
