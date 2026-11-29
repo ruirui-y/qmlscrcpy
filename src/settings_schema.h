@@ -75,7 +75,7 @@ inline constexpr SettingEntry kSettings[] = {
      0, 240},
 
     {"video/queue_depth", "2", SettingKind::Int, "video",
-     "待上屏队列深度（不含正在画的那一帧）：0 = 只留最新一帧（最跟手）；越大越顺滑，但排队会拉高延迟", false, 0, 30},
+     "待上屏队列深度（不含正在画的那一帧）：界面只有 0/2/4 三档，0 最跟手、4 最顺滑", false, 0, 4},
 
     {"decode/hardware", "true", SettingKind::Bool, "decode", "硬解：true = d3d12va 硬解，false = 软解", false,
      kNoLimit, kNoLimit},

@@ -582,40 +582,101 @@ Window
                     font.pixelSize: 12
                 }
 
-                TextField
+                ComboBox
                 {
-                    id: queueField
-                    Layout.preferredWidth: 70
+                    id: queueBox
+                    Layout.preferredWidth: 130
                     Layout.preferredHeight: 28
-                    text: String(deviceController.queueDepth)
-                    color: "#d8dee9"
                     font.pixelSize: 12
-                    leftPadding: 8
-                    horizontalAlignment: TextInput.AlignHCenter
-                    validator: IntValidator
-                    {
-                        bottom: 0
-                        top: 30
-                    }
+                    model: [qsTr("0（只留最新一帧）"), qsTr("2（推荐）"), qsTr("4（更顺滑）")]
+                    // 只给三个值：字段是手改配置时可能被写成别的数，选项收窄到实测过的三档
+                    property var depthValues: [0, 2, 4]
+                    currentIndex: Math.max(0, depthValues.indexOf(deviceController.queueDepth))
+
+                    ToolTip.visible: hovered
+                    ToolTip.text: qsTr("队列越深吸抖越好，但排队会拉高延迟；0 = 只留最新一帧，最跟手")
+
                     background: Rectangle
                     {
                         radius: 6
                         color: "#151920"
                         border.width: 1
-                        border.color: queueField.activeFocus ? "#3f8fdd" : "#2c323c"
+                        border.color: queueBox.activeFocus ? "#3f8fdd" : "#2c323c"
                     }
 
-                    onEditingFinished:
+                    contentItem: Text
                     {
-                        const value = parseInt(text)
-                        deviceController.queueDepth = isNaN(value) ? deviceController.queueDepth : value
-                        text = String(deviceController.queueDepth)
+                        leftPadding: 8
+                        text: queueBox.displayText
+                        color: "#d8dee9"
+                        font: queueBox.font
+                        verticalAlignment: Text.AlignVCenter
+                        elide: Text.ElideRight
+                    }
+
+                    indicator: Text
+                    {
+                        x: queueBox.width - width - 8
+                        y: (queueBox.height - height) / 2
+                        text: "▾"
+                        color: "#7c8698"
+                        font.pixelSize: 12
+                    }
+
+                    delegate: ItemDelegate
+                    {
+                        width: queueBox.width
+                        height: 28
+                        highlighted: queueBox.highlightedIndex === index
+
+                        contentItem: Text
+                        {
+                            leftPadding: 8
+                            text: modelData
+                            color: highlighted ? "#ffffff" : "#cdd4de"
+                            font: queueBox.font
+                            verticalAlignment: Text.AlignVCenter
+                        }
+
+                        background: Rectangle
+                        {
+                            color: highlighted ? "#2a3442" : "transparent"
+                        }
+                    }
+
+                    popup: Popup
+                    {
+                        width: queueBox.width
+                        y: queueBox.height
+                        implicitHeight: contentItem.implicitHeight + 2
+                        padding: 1
+
+                        background: Rectangle
+                        {
+                            radius: 6
+                            color: "#1a1f27"
+                            border.width: 1
+                            border.color: "#2c323c"
+                        }
+
+                        contentItem: ListView
+                        {
+                            clip: true
+                            implicitHeight: contentHeight
+                            model: queueBox.popup.visible ? queueBox.delegateModel : null
+                            currentIndex: queueBox.highlightedIndex
+                        }
+                    }
+
+                    onActivated:
+                    {
+                        deviceController.queueDepth = queueBox.depthValues[index]
                     }
                 }
 
                 Text
                 {
-                    text: qsTr("0~30 帧：0 只留最新一帧、最跟手；越大越顺滑但延迟越高，改完立即生效")
+                    text: qsTr("改完立即生效；0 最跟手，4 最顺滑，延迟各差约 8ms/帧")
                     color: "#7c8698"
                     font.pixelSize: 11
                 }
