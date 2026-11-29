@@ -38,8 +38,9 @@ bool VideoReader::FillBuffer(QByteArray &buffer, int want, QString *reason)
             return false;
         }
 
-        // 200ms 一跳：既能及时响应 Stop，也不会白占 CPU
-        if (!socket_->waitForReadyRead(200))
+        // 先看缓存里有没有：waitForReadyRead 只在"有新数据到达"时立刻返回，
+        // 缓存里压着几十 KB 它也照样等下一个包 —— 音频那边就是这么被限流成 20 包/秒的
+        if (socket_->bytesAvailable() == 0 && !socket_->waitForReadyRead(200))
         {
             // 超时未必是断线，可能只是设备这会儿没画面
             if (socket_->state() != QAbstractSocket::ConnectedState)
