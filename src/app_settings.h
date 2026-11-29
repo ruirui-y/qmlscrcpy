@@ -68,6 +68,7 @@ public:
 
     // [audio] 段：音频转发（实验）
     bool AudioEnabled() const;
+    void SetAudioEnabled(bool enabled);
     int AudioBitRate() const;
 
     // [video] 段

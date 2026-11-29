@@ -594,6 +594,69 @@ Window
                 }
             }
 
+            // 音频：把设备声音一起传过来（WASAPI 播放，声卡起不来时自动只解码不出声）
+            RowLayout
+            {
+                Layout.fillWidth: true
+                spacing: 8
+
+                CheckBox
+                {
+                    id: audioBox
+                    text: qsTr("转发设备声音")
+                    font.pixelSize: 12
+                    checked: deviceController.audioEnabled
+
+                    ToolTip.visible: hovered
+                    ToolTip.text: qsTr("把手机正在放的声音一起传过来；切换后会重连一次让它生效")
+
+                    indicator: Rectangle
+                    {
+                        implicitWidth: 16
+                        implicitHeight: 16
+                        x: audioBox.leftPadding
+                        y: audioBox.height / 2 - height / 2
+                        radius: 3
+                        color: audioBox.checked ? "#3f8fdd" : "#151920"
+                        border.width: 1
+                        border.color: audioBox.checked ? "#3f8fdd" : "#2c323c"
+
+                        Text
+                        {
+                            anchors.centerIn: parent
+                            text: "✓"
+                            visible: audioBox.checked
+                            color: "#ffffff"
+                            font.pixelSize: 11
+                        }
+                    }
+
+                    contentItem: Text
+                    {
+                        leftPadding: audioBox.indicator.width + 6
+                        text: audioBox.text
+                        color: "#cdd4de"
+                        font: audioBox.font
+                        verticalAlignment: Text.AlignVCenter
+                    }
+
+                    onToggled: deviceController.audioEnabled = checked
+                }
+
+                Text
+                {
+                    text: qsTr("默认开；电脑没声音就把它关掉，不影响画面")
+                    color: "#7c8698"
+                    font.pixelSize: 11
+                }
+
+                Item
+                {
+                    Layout.fillWidth: true
+                }
+            }
+
+
 
             // ── 快捷键 ──
             SectionTitle

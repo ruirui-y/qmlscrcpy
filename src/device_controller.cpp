@@ -264,6 +264,41 @@ bool DeviceController::DecodeHardware() const
 }
 
 // 硬解/软解切换：存配置，连着就重连（解码器在连接时创建）
+// 界面用：音频开关的当前值（存在 config.ini 的 [audio] enabled）
+bool DeviceController::AudioEnabled() const
+{
+    return AppSettings().AudioEnabled();
+}
+
+// 界面切换音频：写进配置；连着的话直接重连让它生效
+void DeviceController::SetAudioEnabled(bool enabled)
+{
+    if (AudioEnabled() == enabled)
+    {
+        return;
+    }
+
+    AppSettings().SetAudioEnabled(enabled);
+    emit SigAudioEnabledChanged();
+    qInfo() << "[audio] 界面切换成" << (enabled ? "开" : "关");
+
+    if (session_ == nullptr)
+    {
+        SetStatus(enabled ? QStringLiteral("音频转发：开，下次连接生效")
+                          : QStringLiteral("音频转发：关，下次连接生效"));
+        return;
+    }
+
+    const QString serial = device_name_;
+    SetStatus(QStringLiteral("按新的音频开关重连中（1~2 秒）…"));
+    QCoreApplication::processEvents();
+    Disconnect();
+    if (!serial.isEmpty())
+    {
+        Connect(serial);
+    }
+}
+
 void DeviceController::SetDecodeHardware(bool hardware)
 {
     if (DecodeHardware() == hardware)

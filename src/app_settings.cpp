@@ -466,6 +466,12 @@ bool AppSettings::AudioEnabled() const
     return GetBool("audio/enabled");
 }
 
+// 界面里切换音频开关：写进 config.ini
+void AppSettings::SetAudioEnabled(bool enabled)
+{
+    SetValue("audio/enabled", enabled);
+}
+
 // 音频码率：Opus 128k 对投屏够用，再高听不出差别
 int AppSettings::AudioBitRate() const
 {

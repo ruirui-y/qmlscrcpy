@@ -43,6 +43,7 @@ class DeviceController : public QObject, public ControlWriter
     Q_PROPERTY(int videoMaxFps READ VideoMaxFps NOTIFY SigVideoSettingsChanged)
     Q_PROPERTY(QString videoProfile READ VideoProfile NOTIFY SigVideoSettingsChanged)
     Q_PROPERTY(QObject *wifiStatus READ WifiStatusObject CONSTANT)                                   // WiFi 健康状态，只有无线连接时 available 为 true
+    Q_PROPERTY(bool audioEnabled READ AudioEnabled WRITE SetAudioEnabled NOTIFY SigAudioEnabledChanged)           // 是否转发设备声音
     Q_PROPERTY(bool decodeHardware READ DecodeHardware WRITE SetDecodeHardware NOTIFY SigDecodeSettingsChanged)  // 硬解/软解
     Q_PROPERTY(int decodeThreads READ DecodeThreads WRITE SetDecodeThreads NOTIFY SigDecodeSettingsChanged)         // 软解线程数
     Q_PROPERTY(bool connected READ IsConnected NOTIFY SigConnectedChanged)
@@ -68,6 +69,8 @@ public:
     QString VideoProfile() const;
     QObject *WifiStatusObject() { return &wifi_status_; }                                       // WiFi 状态对象，QML 通过它读 summary / level
     bool IsConnected() const override;                                                          // 会话建起来没有，投屏窗靠它决定要不要显示
+    bool AudioEnabled() const;                                                                  // 界面用：是否转发设备声音
+    void SetAudioEnabled(bool enabled);                                                         // 界面用：开关音频并重连生效
     bool DecodeHardware() const;                                                                // 界面用：是否硬解
     void SetDecodeHardware(bool hardware);                                                      // 界面用：切换并重连
     int DecodeThreads() const;                                                                  // 界面用：软解线程数
@@ -117,6 +120,7 @@ signals:
     void SigVideoSettingsChanged();
     void SigConnectedChanged();
     void SigDecodeSettingsChanged();                                                            // 硬解开关或线程数变了
+    void SigAudioEnabledChanged();                                                              // 音频开关变了
     void SigBossKeyChanged();
     void SigShortcutsChanged();
     void SigUploadDirChanged();
