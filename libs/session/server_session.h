@@ -37,7 +37,9 @@ public:
     void Stop();                                                                                // 幂等，不管 Start 成没成功都能调
     QTcpSocket *TakeVideoSocket();                                                              // 成功后由调用方接管，没人接手时本对象负责关闭
     QTcpSocket *ControlSocket() const;                                                          // 控制 socket，读设备消息用；所有权还是会话的
-    bool SendControl(const QByteArray &message);                                                // 往控制 socket 写一条消息；没连上返回 false                                                            // 同上
+    QTcpSocket *TakeAudioSocket();                                                              // 音频 socket 交给读线程接管；没开音频时返回空
+    QString AudioCodecId() const { return audio_codec_; }                                        // 音频编码器 FourCC，例如 "opus"
+    bool SendControl(const QByteArray &message);                                                // 往控制 socket 写一条消息；没连上返回 false
 
 private:
     bool PushServer(QString *error);                                                            // 把 server jar 推到设备上
@@ -50,6 +52,7 @@ private:
     bool AcceptForReverse(ConnectResult *result);                                               // reverse 模式：等设备连进来
     bool ConnectForForward(ConnectResult *result);                                              // forward 模式：本机连出去，带重试
     bool ReadInfo(QTcpSocket *socket, ConnectResult *result);                                   // 读 80 字节设备信息
+    bool ReadAudioMeta(QTcpSocket *socket, ConnectResult *result);                               // 读音频 socket 开头的 4 字节编码器 FourCC
     void RemoveTunnel();                                                                        // 拆掉隧道映射，留着会挡住下一次连接
     QString ResolveLocalServerPath() const;                                                     // 参数没给 jar 路径时用程序目录下的
     QString SocketName() const;                                                                 // 按 scid 算出设备端的 abstract socket 名
@@ -62,6 +65,8 @@ private:
     ServerParams params_;                                                                       // 启动参数，Start 里会补上随机 scid
 
     // 连接方式：正常是 reverse，失败降级到 forward
+    QTcpSocket *audio_socket_ = nullptr;                                                        // 音频 socket，建好后由 AudioReader 接管
+    QString audio_codec_;                                                                       // 音频编码器 FourCC，ReadAudioMeta 填
     bool forward_mode_ = false;                                                                 // true 表示已经降级到 forward
     bool tunnel_enabled_ = false;                                                               // 挂过 adb 隧道就算 true，Stop 时据此决定要不要拆
     QTcpServer server_socket_;                                                                  // 只在 reverse 模式下用来等设备连进来

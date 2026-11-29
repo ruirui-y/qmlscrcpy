@@ -460,6 +460,18 @@ void AppSettings::SetShowConsole(bool show)
     SetValue("ui/show_console", show);
 }
 
+// 音频转发开关（实验）：关着的时候服务端连 audio socket 都不开
+bool AppSettings::AudioEnabled() const
+{
+    return GetBool("audio/enabled");
+}
+
+// 音频码率：Opus 128k 对投屏够用，再高听不出差别
+int AppSettings::AudioBitRate() const
+{
+    return GetInt("audio/bit_rate");
+}
+
 // 上次连上的设备串号（有线是序列号，无线是 IP:端口）
 QString AppSettings::LastSerial() const
 {

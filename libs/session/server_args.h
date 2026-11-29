@@ -29,7 +29,9 @@ struct ServerParams
     quint32 scid_ = 0xFFFFFFFFu;                                                                // socket 名后缀；0xFFFFFFFF 表示由连接层自己抽一个
     bool use_reverse_ = true;                                                                   // true：先 reverse，失败再降级 forward
     bool tunnel_forward_ = false;                                                               // 由连接流程决定，不在界面上配
-    quint16 local_port_ = 27183;                                                                // 本机监听/转发端口
+    quint16 local_port_ = 27183;
+    bool audio_ = false;                                                                        // 是否要音频流（服务端会多开一条 socket）
+    quint32 audio_bit_rate_ = 128000;                                                           // 音频比特率，bit/s
 };
 
 // 拼 adb shell 后面那一串参数（不含 adb 本身，也不含 -s）：

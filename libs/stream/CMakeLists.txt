@@ -5,9 +5,11 @@ add_library(qsc_stream STATIC
     decode_probe.h
     h264_decoder.cpp
     video_reader.cpp
+    audio_reader.cpp
     video_traffic.cpp
     h264_decoder.h
     video_reader.h
+    audio_reader.h
     video_traffic.h
     frame.h
 )

@@ -79,6 +79,10 @@ inline constexpr SettingEntry kSettings[] = {
     {"decode/threads", "4", SettingKind::Int, "decode", "软解线程数：1~8，只在软解时生效（少了送包阻塞，多了攒帧）",
      false, 1, 8},
 
+    {"audio/enabled", "false", SettingKind::Bool, "audio",
+     "音频转发：true = 把设备声音也传过来（实验功能，第一步只连接不播放）", false, kNoLimit, kNoLimit},
+    {"audio/bit_rate", "128000", SettingKind::Int, "audio", "音频码率，单位 bps（Opus，128k 足够）", false, 32000, 320000},
+
     {"update/url", "", SettingKind::Text, "update",
      "版本检查地址：留空走内置源列表（Gitee → jsDelivr → GitHub），一般不用改", false, kNoLimit, kNoLimit},
 

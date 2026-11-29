@@ -18,6 +18,7 @@ namespace qsc::app { class PlaybackSettings; class DeviceScanner; class WindowKe
 #include "session/server_session.h"
 #include "stream/h264_decoder.h"
 #include "stream/video_reader.h"
+#include "stream/audio_reader.h"
 
 class QThread;
 class VideoItem;
@@ -154,4 +155,5 @@ private:
 
     std::unique_ptr<qsc::session::ServerSession> session_;                                      // 连接成功后一直持有
     qsc::stream::VideoReader *reader_ = nullptr;                                                // 读线程，连着的时候存在
+    qsc::stream::AudioReader *audio_reader_ = nullptr;                                           // 音频读线程，开音频才有
 };

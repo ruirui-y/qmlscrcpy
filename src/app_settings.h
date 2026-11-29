@@ -66,6 +66,10 @@ public:
     QString LastSerial() const;
     void SetLastSerial(const QString &serial);
 
+    // [audio] 段：音频转发（实验）
+    bool AudioEnabled() const;
+    int AudioBitRate() const;
+
     // [video] 段
     int VideoMaxSize() const;                                                                   // 长边上限，0 = 设备原生分辨率
     // 有线和无线各一套画质参数：serial 带冒号（IP:端口）算无线

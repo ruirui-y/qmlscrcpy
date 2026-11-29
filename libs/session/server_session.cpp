@@ -95,6 +95,7 @@ ConnectResult ServerSession::Start()
         return result;
     }
 
+
     result.ok_ = true;
     result.used_forward_ = forward_mode_;
     qInfo() << "[session] 连接完成：" << result.device_name_ << result.frame_size_
@@ -235,6 +236,37 @@ bool ServerSession::AcceptForReverse(ConnectResult *result)
         return false;
     }
 
+    // 开了音频时，设备会在视频之后先连一条音频 socket。它开头是 4 字节编码器 FourCC（"opus"），
+    // 不是包，所以先把这 4 字节读掉，剩下的包流留给 AudioReader
+    if (params_.audio_)
+    {
+        QElapsedTimer audio_wait;
+        audio_wait.start();
+        while (audio_wait.elapsed() < kReverseAcceptTimeoutMs)
+        {
+            if (server_socket_.hasPendingConnections() || server_socket_.waitForNewConnection(500))
+            {
+                break;
+            }
+        }
+
+        if (!server_socket_.hasPendingConnections())
+        {
+            DrainServerOutput();
+            result->error_ = QStringLiteral("等待音频 socket 超时（reverse）；服务端输出：%1").arg(ServerOutputTail());
+            return false;
+        }
+
+        audio_socket_ = server_socket_.nextPendingConnection();
+        if (audio_socket_ == nullptr || !ReadAudioMeta(audio_socket_, result))
+        {
+            DrainServerOutput();
+            result->error_ += QStringLiteral("；服务端输出：%1").arg(ServerOutputTail());
+            return false;
+        }
+        qInfo() << "[session] 音频 socket 就绪，编码器" << audio_codec_;
+    }
+
     // 第二条控制连接用轮询：adb 转发会把两条连接串行化，一次长等会一直超时
     QElapsedTimer control_wait;
     control_wait.start();
@@ -278,20 +310,30 @@ bool ServerSession::ConnectForForward(ConnectResult *result)
     for (int attempt = 0; attempt < kForwardConnectAttempts; ++attempt)
     {
         auto *video = new QTcpSocket();
+        auto *audio = params_.audio_ ? new QTcpSocket() : nullptr;
         auto *control = new QTcpSocket();
 
-        // 两条连接都建好服务端才往下走：它先发 1 个 dummy 字节
+        // 三条连接都建好服务端才往下走：它按 video → audio → control 的顺序发 dummy/元信息
         video->connectToHost(QHostAddress::LocalHost, params_.local_port_);
+        if (audio != nullptr)
+        {
+            audio->connectToHost(QHostAddress::LocalHost, params_.local_port_);
+        }
         control->connectToHost(QHostAddress::LocalHost, params_.local_port_);
 
         bool ready = false;
         if (video->waitForConnected(kForwardConnectTimeoutMs)
-            && control->waitForConnected(kForwardConnectTimeoutMs))
-            {
+            && control->waitForConnected(kForwardConnectTimeoutMs)
+            && (audio == nullptr || audio->waitForConnected(kForwardConnectTimeoutMs)))
+        {
             if (video->waitForReadyRead(kForwardConnectTimeoutMs))
             {
                 video->read(1);                                                                 // 吃掉握手用的 dummy 字节
                 ready = ReadInfo(video, result);
+            }
+            if (ready && audio != nullptr)
+            {
+                ready = ReadAudioMeta(audio, result);                                           // 音频 socket 开头是 4 字节编码器 FourCC
             }
         }
 
@@ -303,6 +345,7 @@ bool ServerSession::ConnectForForward(ConnectResult *result)
                 control->read(1);
             }
             video_socket_ = video;
+            audio_socket_ = audio;
             control_socket_ = control;
             result->error_.clear();
             break;
@@ -326,6 +369,51 @@ bool ServerSession::ConnectForForward(ConnectResult *result)
     }
 
     return true;
+}
+
+// 读音频 socket 开头的 4 字节编码器 FourCC（大端 ASCII，例如 "opus"）；包流从第 5 字节开始
+bool ServerSession::ReadAudioMeta(QTcpSocket *socket, ConnectResult *result)
+{
+    QByteArray buffer;
+    QElapsedTimer timer;
+    timer.start();
+
+    while (buffer.size() < 4)
+    {
+        if (timer.elapsed() > kInfoTimeoutMs)
+        {
+            result->error_ = QStringLiteral("读取音频编码器标识超时，只收到 %1/4 字节").arg(buffer.size());
+            return false;
+        }
+        if (!socket->waitForReadyRead(kInfoPollMs)
+            && socket->state() != QAbstractSocket::ConnectedState)
+        {
+            result->error_ = QStringLiteral("读取音频编码器标识时连接断开");
+            return false;
+        }
+        const QByteArray chunk = socket->read(4 - buffer.size());
+        if (!chunk.isEmpty())
+        {
+            buffer.append(chunk);
+        }
+    }
+
+    audio_codec_ = QString::fromLatin1(buffer);
+    if (audio_codec_ != QStringLiteral("opus"))
+    {
+        // 只支持 opus：服务端也是按我们传的 audio_codec 来编的，出现别的说明参数没生效
+        result->error_ = QStringLiteral("音频编码器不支持：%1").arg(audio_codec_);
+        return false;
+    }
+    return true;
+}
+
+// 音频 socket 交给读线程：交出去之后本对象不再管它
+QTcpSocket *ServerSession::TakeAudioSocket()
+{
+    QTcpSocket *socket = audio_socket_;
+    audio_socket_ = nullptr;
+    return socket;
 }
 
 // 读 server 发来的设备信息：名字长度、名字、宽高
@@ -460,6 +548,12 @@ void ServerSession::Stop()
         control_socket_->close();
         delete control_socket_;
         control_socket_ = nullptr;
+    }
+    if (audio_socket_ != nullptr)
+    {
+        audio_socket_->close();
+        delete audio_socket_;
+        audio_socket_ = nullptr;
     }
 
     server_socket_.close();

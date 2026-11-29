@@ -1,5 +1,7 @@
 #include "session/server_args.h"
 
+#include <QtGlobal>
+
 namespace qsc::session
 {
 
@@ -72,8 +74,17 @@ QStringList ServerArgs::Build(const ServerParams &params)
         args << QStringLiteral("encoder_name=%1").arg(params.encoder_name_);
     }
 
-    // 这一版不做音频转发，固定关掉
-    args << QStringLiteral("audio=false");
+    // 音频：要就把 codec 和码率一起传；不要就显式关掉（服务端默认值是 true，不传会多开一条 socket）
+    if (params.audio_)
+    {
+        args << QStringLiteral("audio=true");
+        args << QStringLiteral("audio_codec=opus");
+        args << QStringLiteral("audio_bit_rate=%1").arg(params.audio_bit_rate_);
+    }
+    else
+    {
+        args << QStringLiteral("audio=false");
+    }
 
     // 不传 scid 时服务端用默认值；传了就定宽 8 位十六进制，和 socket 名一致
     if (params.scid_ != 0xFFFFFFFFu)

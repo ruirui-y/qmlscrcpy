@@ -533,6 +533,13 @@ void DeviceController::Connect(const QString &serial)
     params.max_fps_ = settings.VideoMaxFps(video_profile_);                                     // 0 = 不限，无线嫌卡就填 60
     emit SigVideoSettingsChanged();
 
+    params.audio_ = settings.AudioEnabled();
+    params.audio_bit_rate_ = static_cast<quint32>(settings.AudioBitRate());
+    if (params.audio_)
+    {
+        qInfo() << "[audio] 本次连接带音频，码率" << params.audio_bit_rate_ << "bps";
+    }
+
     qInfo() << "[video] 本次连接画质：码率" << (params.bit_rate_ / 1000000.0) << "Mbps，帧率" << params.max_fps_
             << "档位" << video_profile_ << "串号" << params.serial_;
 
@@ -606,6 +613,19 @@ void DeviceController::ApplyConnected(const qsc::session::ConnectResult &result)
         SetStatus(QStringLiteral("视频出错：%1").arg(reason));
     });
     reader_->start();
+
+    // 音频 socket：拿到就交给独立线程读（第一步只统计，第二步接解码和声卡）
+    if (QTcpSocket *audio = session_->TakeAudioSocket())
+    {
+        audio_reader_ = new qsc::stream::AudioReader(audio);
+        audio->setParent(nullptr);
+        audio->moveToThread(audio_reader_);
+        QObject::connect(audio_reader_, &qsc::stream::AudioReader::SigFailed, this, [this](const QString &reason)
+        {
+            qWarning() << "[audio] 读音频失败：" << reason;
+        });
+        audio_reader_->start();
+    }
 
     // 控制 socket 是双向的：设备会主动推剪贴板、回 Ack，这里挂上读
     control_reader_ = session_->ControlSocket();
@@ -713,6 +733,13 @@ void DeviceController::TearDown()
     {
         device_name_.clear();
         emit SigDeviceNameChanged();
+    }
+
+    if (audio_reader_ != nullptr)
+    {
+        audio_reader_->Stop();
+        delete audio_reader_;
+        audio_reader_ = nullptr;
     }
 
     // 顺序不能反：读线程里存着解码器的裸指针，先停线程再销毁解码器
