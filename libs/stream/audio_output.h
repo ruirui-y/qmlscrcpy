@@ -27,8 +27,12 @@ public:
     bool Start(QString *error);                                                                 // 打开默认扬声器并起线程
     void Stop();
 
-    // 写一段交错 float32 PCM（frames 是每声道帧数）；缓冲满了丢最旧的
-    void Write(const float *interleaved, int frames);
+    // 写一段交错 float32 PCM（frames 是每声道帧数，pts_us 是这包在设备端的时间戳）；缓冲满了丢最旧的
+    void Write(const float *interleaved, int frames, qint64 pts_us);
+
+    // 声卡"此刻正在播"的那一帧对应的设备端时间戳（微秒）；没播过返回 0。
+    // 音视频同步拿它当主时钟：视频帧的 PTS 比它大说明画面跑在前面。
+    qint64 PlayingPtsUs() const;
 
     int SampleRate() const { return 48000; }
     int Channels() const { return 2; }

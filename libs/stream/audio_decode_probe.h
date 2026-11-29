@@ -25,7 +25,7 @@ public:
     void OnPacket(int bytes, qint64 pts_us, int samples, qint64 read_ns, qint64 decode_ns);
 
     // 满一秒打一行再清零；underruns / buffered_ms 由调用方从声卡那边取
-    void ReportSecond(int underruns, int buffered_ms);
+    void ReportSecond(int underruns, int buffered_ms, qint64 playing_pts_us);
 
 private:
     bool enabled_ = false;

@@ -51,7 +51,7 @@ void AudioDecodeProbe::OnPacket(int bytes, qint64 pts_us, int samples, qint64 re
 }
 
 // 一秒一行：包数、字节、样本、媒体时长、PTS 跨度、间隔、耗时、声卡水位与欠载
-void AudioDecodeProbe::ReportSecond(int underruns, int buffered_ms)
+void AudioDecodeProbe::ReportSecond(int underruns, int buffered_ms, qint64 playing_pts_us)
 {
     if (!enabled_ || !window_.isValid())
     {

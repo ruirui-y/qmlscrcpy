@@ -39,6 +39,8 @@ add_executable(QmlScrcpy ${qs_subsystem}
     ${CMAKE_CURRENT_SOURCE_DIR}/../ui/video_input.h
     ${CMAKE_CURRENT_SOURCE_DIR}/../ui/frame_probe.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/../ui/frame_probe.h
+    ${CMAKE_CURRENT_SOURCE_DIR}/../ui/av_sync_probe.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../ui/av_sync_probe.h
     ${CMAKE_CURRENT_SOURCE_DIR}/../ui/video_item.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/../ui/video_item.h
     ${CMAKE_CURRENT_SOURCE_DIR}/../qml.qrc

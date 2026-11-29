@@ -5,6 +5,8 @@
 #include <QThread>
 #include <atomic>
 
+#include "stream/audio_output.h"
+
 class QTcpSocket;
 
 namespace qsc::stream
@@ -24,6 +26,8 @@ public:
 
     void Stop();                                                                                    // 置停止标志，最多等 1 秒
 
+    qint64 PlayingPtsUs() const { return output_.PlayingPtsUs(); }                                   // 声卡正在播的时间戳，同步用
+
 signals:
     void SigFailed(QString reason);                                                                 // 读、解析或解码出错
 
@@ -37,6 +41,7 @@ private:
     QTcpSocket *socket_;                                                                            // 已建好连接的音频 socket，本对象只读
     QString codec_id_;                                                                              // 编码器 FourCC，例如 "opus"
     std::atomic<bool> stop_{false};
+    AudioOutput output_;                                                                             // 声卡输出，Start 在 run() 里做
 };
 
 } // namespace qsc::stream

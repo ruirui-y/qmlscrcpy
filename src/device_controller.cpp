@@ -660,6 +660,11 @@ void DeviceController::ApplyConnected(const qsc::session::ConnectResult &result)
             qWarning() << "[audio] 读音频失败：" << reason;
         });
         audio_reader_->start();
+
+        // 音视频同步探针要用"声卡正在播的 PTS"，把取数回调交给画布
+        video_->Surface()->SetAudioClockGetter([this]() {
+            return audio_reader_ != nullptr ? audio_reader_->PlayingPtsUs() : 0;
+        });
     }
 
     // 控制 socket 是双向的：设备会主动推剪贴板、回 Ack，这里挂上读

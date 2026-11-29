@@ -392,6 +392,8 @@ void VideoRhiRenderer::RenderNativeFrame(QRhiCommandBuffer *cb)
         return;
     }
 
+    // 音视频偏差：这一帧的 PTS 和"声卡正在播的时间戳"比一比（只测量，不改行为）
+    item_->RecordSync(native_frame_.PtsUs());
     has_frame_ = false;
     native_frame_ = qsc::stream::Frame();                                                       // 画完就松掉，别一直占着 DPB
 

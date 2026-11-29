@@ -9,6 +9,7 @@
 #include <QSize>
 
 #include <atomic>
+#include <functional>
 #include <memory>
 
 #include <QSet>
@@ -25,6 +26,7 @@ class H264Decoder;
 class QTimer;
 
 #include "ui/frame_probe.h"
+#include "ui/av_sync_probe.h"
 #include "ui/video_input.h"
 
 class VideoItem : public QQuickRhiItem
@@ -94,6 +96,9 @@ public:
     void MarkRenderEnd(qint64 draw_start_us, const FrameTracePtr &trace) { probe_->OnRenderEnd(draw_start_us, trace); }
     void MarkSwapped() { probe_->OnSwapped(); }
     void RecordConvert(qint64 record_us, qint64 wait_us) { probe_->RecordConvert(record_us, wait_us); } // 转色耗时交给探针统计
+    // 音频时钟：返回"声卡此刻正在播的 PTS"，没开音频时返回 0（同步探针会跳过）
+    void SetAudioClockGetter(std::function<qint64()> getter) { audio_clock_ = std::move(getter); }
+    void RecordSync(qint64 video_pts_us) { if (audio_clock_) { sync_probe_->OnFramePresented(video_pts_us, audio_clock_()); } }
     qint64 ClockUs() const { return probe_->NowUs(); }
     void SetPassArriveUs(qint64 arrive_us) { probe_->SetPassArrive(arrive_us); }
     void SetPassSyncUs(qint64 sync_us) { probe_->SetPassSync(sync_us); }
@@ -143,6 +148,8 @@ private:
     QSize notified_size_;                                                                       // 已经通知给 QML 的尺寸
     std::atomic<bool> keep_aspect_{false};                                                      // true 保持宽高比居中，false 拉满
     FrameProbe *probe_ = nullptr;                                                                // 埋点：帧序号、分档、每秒统计
+    qsc::ui::AvSyncProbe *sync_probe_ = nullptr;                                                          // 埋点：音视频偏差（只测不改行为）
+    std::function<qint64()> audio_clock_;                                                        // 取"声卡正在播的 PTS"，没开音频时为空
     VideoInput *input_ = nullptr;                                                                // 输入：鼠标/键盘/键位映射/连点
 
     std::unique_ptr<qsc::stream::H264Decoder> decoder_;                                          // 本窗口的解码器

@@ -77,6 +77,7 @@ bool ModifierDownNow(const QString &modifier)
 VideoItem::VideoItem(QQuickItem *parent) : QQuickRhiItem(parent)
 {
     probe_ = new FrameProbe();
+    sync_probe_ = new qsc::ui::AvSyncProbe();
     input_ = new VideoInput(this);
     QObject::connect(input_, &VideoInput::SigControlMessage, this, &VideoItem::SigControlMessageReady);
     QObject::connect(input_, &VideoInput::SigPinchingChanged, this, &VideoItem::SigPinchingChanged);
@@ -125,6 +126,10 @@ VideoItem::VideoItem(QQuickItem *parent) : QQuickRhiItem(parent)
 
 VideoItem::~VideoItem()
 {
+    delete probe_;
+    probe_ = nullptr;
+    delete sync_probe_;
+    sync_probe_ = nullptr;
     if (d3d_device_ != nullptr)
     {
         reinterpret_cast<IUnknown *>(d3d_device_)->Release();

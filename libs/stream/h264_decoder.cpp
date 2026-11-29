@@ -59,9 +59,10 @@ Frame WrapFrame(AVFrame *av_frame)
     });
 
     const PixelFormat format = av_frame->format == AV_PIX_FMT_NV12 ? PixelFormat::Nv12 : PixelFormat::Yuv420P;
+    // av_frame->pts 是送包时写进去的设备端时间戳（微秒），音视频同步靠它对齐
     return Frame(QSize(av_frame->width, av_frame->height), format, av_frame->data[0], av_frame->data[1],
                  av_frame->data[2], av_frame->linesize[0], av_frame->linesize[1], av_frame->linesize[2],
-                 std::move(owner));
+                 std::move(owner), av_frame->pts);
 }
 
 } // namespace
@@ -334,7 +335,7 @@ bool H264Decoder::WrapHardwareFrame(AVFrame *hardware_frame, Frame &frame, QStri
     // 实测渲染线程等它会卡 1.25ms，而解码线程每帧只花 0.5ms，余量大得多
     WaitForDecodeFence(native->sync_ctx);
 
-    frame = Frame(QSize(texture.width, texture.height), texture, owner);
+    frame = Frame(QSize(texture.width, texture.height), texture, owner, hardware_frame->pts);
     return true;
 }
 

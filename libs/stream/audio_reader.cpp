@@ -46,8 +46,7 @@ void AudioReader::run()
     }
 
     // 声卡起不来就只解码不出声：视频那边不受影响
-    AudioOutput output;
-    const bool output_ready = output.Start(&error);
+    const bool output_ready = output_.Start(&error);
     if (!output_ready)
     {
         qCWarning(qsc::base::lcStream) << "[audio] 声卡起不来，本次只解码不出声：" << error;
@@ -123,13 +122,14 @@ void AudioReader::run()
         if (output_ready && !pcm.isEmpty())
         {
             const int frames = pcm.size() / (2 * static_cast<int>(sizeof(float)));
-            output.Write(reinterpret_cast<const float *>(pcm.constData()), frames);
+            output_.Write(reinterpret_cast<const float *>(pcm.constData()), frames, header.PtsUs());
         }
 
         // read_ns 是"从进循环到解码开始"的差（含两次 FillBuffer），decode_ns 是解码本身
         probe.OnPacket(size, header.PtsUs(), samples, decode_start_ns - packet_start_ns,
                        clock.nsecsElapsed() - decode_start_ns);
-        probe.ReportSecond(output_ready ? output.TakeUnderruns() : 0, output_ready ? output.BufferedMs() : 0);
+        probe.ReportSecond(output_ready ? output_.TakeUnderruns() : 0, output_ready ? output_.BufferedMs() : 0,
+                         output_ready ? output_.PlayingPtsUs() : 0);
     }
 }
 
