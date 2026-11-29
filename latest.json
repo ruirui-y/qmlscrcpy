@@ -1,10 +1,10 @@
 {
-    "latest": "0.4.4",
+    "latest": "0.4.5",
     "minimum": "0.1.0",
     "url": "https://gitee.com/bai-maxifeng/qmlscrcpy/releases",
-    "notes": "新增音频转发：手机的声音一起传过来（默认开，设置里可关）；修复视频读包被限流",
+    "notes": "声画偏差从 270ms 压到 62ms（不影响操作手感）；修复音频时钟与探针泄漏",
     "published_at": "2026-11-29",
-    "exe": "https://gitee.com/bai-maxifeng/qmlscrcpy/releases/download/v0.4.4/QmlScrcpy_Setup_0.4.4.exe",
-    "size": 50033248,
-    "sha256": "5a985b186a07cc04935cf935717f717957847d36792c2710833aec3683263c53"
+    "exe": "https://gitee.com/bai-maxifeng/qmlscrcpy/releases/download/v0.4.5/QmlScrcpy_Setup_0.4.5.exe",
+    "size": 50040547,
+    "sha256": "a08fe1fac23132961a5ec7b15e79f74e0bd7f10b89649e1f8cc458da2249e418"
 }
