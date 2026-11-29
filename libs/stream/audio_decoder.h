@@ -31,18 +31,19 @@ public:
     // Opus 的 extradata（OpusHead）；scrcpy 把它当第一个"配置包"发过来，必须在解数据包之前喂进去
     bool SetExtradata(const QByteArray &data, QString *error);
 
-    // 解一个包；samples_out 累加这一包解出的样本数（按 48kHz 单声道计的数量，立体声也是这个数）
-    bool Decode(const QByteArray &packet, int *samples_out, QString *error);
+    // 解一个包：samples_out 是这一包解出的每声道帧数，pcm_out 追加交错 float32（48kHz 立体声）
+    bool Decode(const QByteArray &packet, int *samples_out, QByteArray *pcm_out, QString *error);
 
     int SampleRate() const;                                                                     // 解出帧的采样率，没解过返回 0
     int Channels() const;                                                                       // 声道数
 
 private:
-    bool Drain(int *samples_out, QString *error);                                               // 把解码器里已解好的帧取干净
+    bool Drain(int *samples_out, QByteArray *pcm_out, QString *error);                          // 把解码器里已解好的帧取干净并重采样
 
     AVCodecContext *context_ = nullptr;
     AVPacket *packet_ = nullptr;
     AVFrame *frame_ = nullptr;
+    void *swr_ = nullptr;                                                                       // SwrContext，懒创建
     int sample_rate_ = 0;
     int channels_ = 0;
 };

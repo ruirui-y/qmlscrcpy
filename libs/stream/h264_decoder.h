@@ -4,7 +4,7 @@
 #include <QString>
 #include <QVector>
 
-#include "stream/decode_probe.h"
+#include "stream/video_decode_probe.h"
 #include "stream/frame.h"
 
 struct AVBufferRef;
@@ -56,7 +56,7 @@ private:
     QByteArray pending_config_;                                                                 // 还没拼出去的那份 SPS/PPS
 
     int soft_threads_ = 4;                                                                      // 软解线程数，0/1 时退化成单线程
-    DecodeProbe probe_;                                                                         // 解码耗时探针（拼包/送包/收帧）
+    VideoDecodeProbe probe_;                                                                         // 解码耗时探针（拼包/送包/收帧）
 };
 
 } // namespace qsc::stream

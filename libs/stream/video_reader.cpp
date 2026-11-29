@@ -1,4 +1,5 @@
 #include "stream/video_reader.h"
+#include "base/log.h"
 
 #include <QDebug>
 #include <QTcpSocket>
@@ -85,7 +86,7 @@ void VideoReader::run()
         emit SigEnded();
         return;
     }
-    qInfo() << "[decode] 硬解" << (decoder_->Hardware() ? "d3d12va" : "关(软解)");
+    qCInfo(qsc::base::lcStream) << "[decode] 硬解" << (decoder_->Hardware() ? "d3d12va" : "关(软解)");
 
     // 死循环，只有出错或停机才靠 return 跳出
     for (;;)
@@ -116,7 +117,7 @@ void VideoReader::run()
         if (header.IsSession())
         {
             buffer.remove(0, VideoPacketHeader::kSize);
-            qInfo() << "[read] 尺寸变化" << header.SessionWidth() << "x" << header.SessionHeight();
+            qCInfo(qsc::base::lcStream) << "[read] 尺寸变化" << header.SessionWidth() << "x" << header.SessionHeight();
             continue;
         }
 
@@ -154,7 +155,7 @@ void VideoReader::run()
         }
 
         // 临时：切完这帧看缓冲区还剩多少字节；残留大于 0 说明后面还排着帧没切
-        // qInfo() << "[read] 包" << payload.size() << "，出帧" << frames.size() << "，残留" << buffer.size();
+        // qCInfo(qsc::base::lcStream) << "[read] 包" << payload.size() << "，出帧" << frames.size() << "，残留" << buffer.size();
     }
 }
 

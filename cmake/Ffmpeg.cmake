@@ -20,7 +20,8 @@ target_link_directories(qs_ffmpeg INTERFACE "${QS_FFMPEG_ROOT}/lib/x64")
 
 # qs_options 一定要带上：里面有 /utf-8。少了它 MSVC 会按本地代码页（936）读源文件，
 # 中文注释能把后面的代码吃掉，报一堆莫名其妙的"缺少函数标题"。
-target_link_libraries(qs_ffmpeg INTERFACE avcodec avutil swscale qs_options)
+# swresample：音频解码后要转成 48kHz 交错 float32 给 WASAPI（AAC/Opus 都是 fltp 平面格式）
+target_link_libraries(qs_ffmpeg INTERFACE avcodec avutil swresample swscale qs_options)
 
 # 把运行时 DLL 拷到目标的输出目录。
 #

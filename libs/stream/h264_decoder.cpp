@@ -1,4 +1,5 @@
 #include "stream/h264_decoder.h"
+#include "base/log.h"
 
 #include <QDebug>
 #include <QMutex>
@@ -111,11 +112,11 @@ bool H264Decoder::Open(QString *error)
     if (hardware_allowed_ && OpenHardware(&hardware_error))
     {
         hardware_ = true;
-    qInfo() << "[decode] 硬解设备已就绪 d3d12va（画布的 D3D12 设备）";
+    qCInfo(qsc::base::lcStream) << "[decode] 硬解设备已就绪 d3d12va（画布的 D3D12 设备）";
     }
     else
     {
-        qInfo() << "[decode] 硬件解码不可用，改用软解：" << hardware_error;
+        qCInfo(qsc::base::lcStream) << "[decode] 硬件解码不可用，改用软解：" << hardware_error;
         // 帧级多线程：解一帧能快两倍上下，代价是解码器内部要攒几帧才出第一个结果，
         // 实际端到端会多出约 (thread_count - 1) 帧的延迟，用延迟换吞吐
         context_->thread_count = soft_threads_ > 0 ? soft_threads_ : 4;                             // 软解线程数由配置决定
@@ -187,7 +188,7 @@ bool H264Decoder::OpenHardware(QString *error)
         {
             return true;
         }
-        qWarning() << "[decode] d3d12va 起不来，退回软解：" << d3d12_error;
+        qCWarning(qsc::base::lcStream) << "[decode] d3d12va 起不来，退回软解：" << d3d12_error;
     }
     *error = QStringLiteral("没有可用的 D3D12 设备，退回软解");
     return false;
@@ -213,7 +214,7 @@ void H264Decoder::Close()
     }
     hardware_ = false;
 
-    probe_ = DecodeProbe();                                                                     // 重连后从零开始算
+    probe_ = VideoDecodeProbe();                                                                     // 重连后从零开始算
 }
 
 // 送一个包进去，把解出来的帧追加到 frames（解码链路的总入口）
@@ -398,7 +399,7 @@ bool H264Decoder::DrainFrames(QVector<Frame> &frames, QString *error)
         if (!format_logged)
         {
             format_logged = true;
-            qInfo() << "[decode] 首帧格式" << av_frame->format << "（D3D12 = " << AV_PIX_FMT_D3D12 << "）";
+            qCInfo(qsc::base::lcStream) << "[decode] 首帧格式" << av_frame->format << "（D3D12 = " << AV_PIX_FMT_D3D12 << "）";
         }
 
         // 硬解帧只有 d3d12va 一种；留到下一帧就可能被解码器池复用，必须当场把纹理转出去

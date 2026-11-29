@@ -1,7 +1,10 @@
 #include "stream/audio_reader.h"
+#include "base/log.h"
 
 #include "protocol/video_packet.h"
+#include "stream/audio_decode_probe.h"
 #include "stream/audio_decoder.h"
+#include "stream/audio_output.h"
 
 #include <QDebug>
 #include <QElapsedTimer>
@@ -26,6 +29,7 @@ void AudioReader::Stop()
     }
 }
 
+// 读包 → 解码 → 写环形缓冲；统计全交给 AudioDecodeProbe
 void AudioReader::run()
 {
     if (socket_ == nullptr)
@@ -41,26 +45,25 @@ void AudioReader::run()
         return;
     }
 
+    // 声卡起不来就只解码不出声：视频那边不受影响
+    AudioOutput output;
+    const bool output_ready = output.Start(&error);
+    if (!output_ready)
+    {
+        qCWarning(qsc::base::lcStream) << "[audio] 声卡起不来，本次只解码不出声：" << error;
+    }
+
+    AudioDecodeProbe probe;
     QByteArray buffer;
 
-    // 每满一秒打一行：包数、字节数、解出的样本数，以及样本数反推的媒体时长
-    QElapsedTimer window;
-    window.start();
-    int packets = 0;
-    int config_packets = 0;
-    qint64 bytes = 0;
-    qint64 samples = 0;
-    qint64 first_pts = -1;
-    qint64 last_pts = 0;
-    qint64 last_arrival_us = 0;
-    qint64 max_gap_us = 0;
-    qint64 read_ns = 0;
-    qint64 decode_ns = 0;
+    QElapsedTimer clock;                                                                        // 只给探针计时用，不影响主流程
+    clock.start();
 
     while (!stop_.load())
     {
+        const qint64 packet_start_ns = clock.nsecsElapsed();
+
         // 包头 12 字节：8 字节大端（标志位 + 微秒时间戳）+ 4 字节大端负载长度
-        const qint64 packet_start_ns = window.nsecsElapsed();
         if (!FillBuffer(buffer, qsc::protocol::VideoPacketHeader::kSize, &error))
         {
             if (!stop_.load() && !error.isEmpty())
@@ -94,73 +97,39 @@ void AudioReader::run()
         }
         const QByteArray payload = buffer.left(size);
         buffer.remove(0, size);
-        bytes += size;
+        const qint64 decode_start_ns = clock.nsecsElapsed();
 
         // 配置包是 Opus 的 extradata（OpusHead），必须在第一个数据包之前喂给解码器
         if (header.IsConfig())
         {
-            ++config_packets;
             if (!decoder.SetExtradata(payload, &error))
             {
                 emit SigFailed(QStringLiteral("设置音频 extradata 失败：%1").arg(error));
                 break;
             }
-            qInfo() << "[audio] 收到配置包" << size << "字节，前 8 字节" << payload.left(8).toHex(' ');
+            probe.OnConfigPacket(size, payload);
             continue;
         }
 
-        ++packets;
-        const qint64 decode_start_ns = window.nsecsElapsed();
-        int packet_samples = 0;
-        if (!decoder.Decode(payload, &packet_samples, &error))
+        int samples = 0;
+        QByteArray pcm;
+        if (!decoder.Decode(payload, &samples, &pcm, &error))
         {
             emit SigFailed(QStringLiteral("音频解码失败：%1").arg(error));
             break;
         }
-        samples += packet_samples;
-        decode_ns += window.nsecsElapsed() - decode_start_ns;
-        read_ns += decode_start_ns - packet_start_ns;
 
-        const qint64 pts = header.PtsUs();
-        if (first_pts < 0)
+        // 以 PCM 实际字节数算帧数：重采样后可能和输入帧数不完全一样
+        if (output_ready && !pcm.isEmpty())
         {
-            first_pts = pts;
+            const int frames = pcm.size() / (2 * static_cast<int>(sizeof(float)));
+            output.Write(reinterpret_cast<const float *>(pcm.constData()), frames);
         }
-        last_pts = pts;
 
-        // 记录相邻两包的到达间隔：区分"服务端发得慢"和"设备静音时采集暂停"
-        const qint64 now_us = window.elapsed() * 1000 + 1;                                    // 只是相对量，配合 last_arrival_us 算差
-        if (last_arrival_us > 0 && now_us - last_arrival_us > max_gap_us)
-        {
-            max_gap_us = now_us - last_arrival_us;
-        }
-        last_arrival_us = now_us;
-
-        if (window.elapsed() >= 1000)
-        {
-            const int rate = decoder.SampleRate() > 0 ? decoder.SampleRate() : 48000;
-            // samples 是"每声道样本数"，除以采样率就是这批数据覆盖的媒体时长
-            const qint64 media_ms = rate > 0 ? samples * 1000 / rate : 0;
-            // PTS 单位是微秒（见 protocol/video_packet.h）
-            const qint64 span_ms = first_pts < 0 ? 0 : (last_pts - first_pts) / 1000;
-            qInfo().nospace() << "[audio] 1s " << packets << " 包 / " << bytes << " 字节 / 解出 " << samples
-                              << " 样本（" << media_ms << " ms，" << rate << "Hz " << decoder.Channels()
-                              << "ch），PTS 跨度 " << span_ms << " ms，最大到达间隔 " << max_gap_us / 1000
-                              << " ms，配置包 " << config_packets
-                              << "，平均间隔 " << (packets > 0 ? 1000 / packets : 0) << " ms/包，socket 里还压着 "
-                              << socket_->bytesAvailable() << " 字节";
-            qInfo().nospace() << "[audio] 耗时：读 " << read_ns / 1000000 << " ms，解码 " << decode_ns / 1000000
-                              << " ms（这一秒内）";
-            read_ns = 0;
-            decode_ns = 0;
-            packets = 0;
-            config_packets = 0;
-            bytes = 0;
-            samples = 0;
-            first_pts = -1;
-            max_gap_us = 0;
-            window.restart();
-        }
+        // read_ns 是"从进循环到解码开始"的差（含两次 FillBuffer），decode_ns 是解码本身
+        probe.OnPacket(size, header.PtsUs(), samples, decode_start_ns - packet_start_ns,
+                       clock.nsecsElapsed() - decode_start_ns);
+        probe.ReportSecond(output_ready ? output.TakeUnderruns() : 0, output_ready ? output.BufferedMs() : 0);
     }
 }
 

@@ -1,4 +1,5 @@
-#include "decode_probe.h"
+#include "video_decode_probe.h"
+#include "base/log.h"
 
 #include <QDebug>
 #include <QtGlobal>
@@ -6,12 +7,12 @@
 namespace qsc::stream
 {
 
-DecodeProbe::DecodeProbe()
+VideoDecodeProbe::VideoDecodeProbe()
 {
     enabled_ = qEnvironmentVariableIntValue("QS_TRACE_DECODE") == 1;                            // 默认关闭，探针代码不进热路径
 }
 
-void DecodeProbe::BeginPush()
+void VideoDecodeProbe::BeginPush()
 {
     if (!enabled_)
     {
@@ -23,7 +24,7 @@ void DecodeProbe::BeginPush()
     mark_us_ = 0;
 }
 
-void DecodeProbe::MarkPack()
+void VideoDecodeProbe::MarkPack()
 {
     if (!enabled_)
     {
@@ -33,7 +34,7 @@ void DecodeProbe::MarkPack()
     pack_ns_ = mark_us_;                                                                        // 从 BeginPush 到这里的差就是拼包
 }
 
-void DecodeProbe::MarkSend()
+void VideoDecodeProbe::MarkSend()
 {
     if (!enabled_)
     {
@@ -44,7 +45,7 @@ void DecodeProbe::MarkSend()
     mark_us_ = now_us;
 }
 
-void DecodeProbe::EndFrame(bool hardware)
+void VideoDecodeProbe::EndFrame(bool hardware)
 {
     if (!enabled_)
     {
@@ -75,7 +76,7 @@ void DecodeProbe::EndFrame(bool hardware)
 
     const int n = frames_;
     const qint64 total_avg_ns = (stat_pack_ns_ + stat_send_ns_ + stat_drain_ns_) / n;
-    qInfo().nospace() << "[decode] 秒结 " << n << " 帧" << (hardware ? "（硬解）" : "（软解）")
+    qCInfo(qsc::base::lcStream).nospace() << "[decode] 秒结 " << n << " 帧" << (hardware ? "（硬解）" : "（软解）")
                       << "：拼包 " << stat_pack_ns_ / n / 1000 << "us / 送包 " << stat_send_ns_ / n / 1000
                       << "us / 收帧 " << stat_drain_ns_ / n / 1000 << "us / 合计 "
                       << total_avg_ns / 1000 << "us / 最慢 " << stat_max_total_ns_ / 1000 << "us";
@@ -84,7 +85,7 @@ void DecodeProbe::EndFrame(bool hardware)
     window_.restart();
 }
 
-void DecodeProbe::Reset()
+void VideoDecodeProbe::Reset()
 {
     frames_ = 0;
     stat_pack_ns_ = 0;

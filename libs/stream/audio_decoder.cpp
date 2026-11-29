@@ -8,6 +8,7 @@ extern "C"
 #include <libavutil/channel_layout.h>
 #include <libavutil/error.h>
 #include <libavutil/frame.h>
+#include <libswresample/swresample.h>
 }
 
 namespace
@@ -88,6 +89,12 @@ bool AudioDecoder::Open(const QString &codec_id, QString *error)
 
 void AudioDecoder::Close()
 {
+    if (swr_ != nullptr)
+    {
+        SwrContext *swr = static_cast<SwrContext *>(swr_);
+        swr_free(&swr);
+        swr_ = nullptr;
+    }
     if (packet_ != nullptr)
     {
         av_packet_free(&packet_);
@@ -138,8 +145,8 @@ bool AudioDecoder::SetExtradata(const QByteArray &data, QString *error)
     return true;
 }
 
-// 解一个包：送进去，再把能取出来的帧全取出来
-bool AudioDecoder::Decode(const QByteArray &packet, int *samples_out, QString *error)
+// 解一个包：送进去，再把能取出来的帧全取出来（顺手重采样成 48kHz 交错 float32）
+bool AudioDecoder::Decode(const QByteArray &packet, int *samples_out, QByteArray *pcm_out, QString *error)
 {
     if (context_ == nullptr)
     {
@@ -163,11 +170,11 @@ bool AudioDecoder::Decode(const QByteArray &packet, int *samples_out, QString *e
         return false;
     }
 
-    return Drain(samples_out, error);
+    return Drain(samples_out, pcm_out, error);
 }
 
-// 取干净所有已解出的帧，只统计样本数和格式，数据先留着（第三步要送声卡）
-bool AudioDecoder::Drain(int *samples_out, QString *error)
+// 取干净所有已解出的帧：顺手用 swresample 转成 48kHz 交错 float32，直接能给 WASAPI 用
+bool AudioDecoder::Drain(int *samples_out, QByteArray *pcm_out, QString *error)
 {
     for (;;)
     {
@@ -188,6 +195,45 @@ bool AudioDecoder::Drain(int *samples_out, QString *error)
         if (samples_out != nullptr)
         {
             *samples_out += frame_->nb_samples;
+        }
+
+        if (pcm_out == nullptr)
+        {
+            continue;
+        }
+
+        // 第一次拿到帧才知道源格式（Opus 一般是 fltp），这时候建重采样器
+        if (swr_ == nullptr)
+        {
+            AVChannelLayout out_layout = {};
+            av_channel_layout_default(&out_layout, 2);
+            SwrContext *swr = nullptr;
+            const int init = swr_alloc_set_opts2(&swr, &out_layout, AV_SAMPLE_FMT_FLT, 48000,
+                                                 &frame_->ch_layout, static_cast<AVSampleFormat>(frame_->format),
+                                                 sample_rate_ > 0 ? sample_rate_ : 48000, 0, nullptr);
+            av_channel_layout_uninit(&out_layout);
+            if (init < 0 || swr_init(swr) < 0)
+            {
+                if (swr != nullptr)
+                {
+                    swr_free(&swr);
+                }
+                *error = QStringLiteral("初始化音频重采样器失败");
+                return false;
+            }
+            swr_ = swr;
+        }
+
+        // 输出 48kHz 立体声，最多可能比输入多几帧，留点余量
+        const int max_out = static_cast<int>(frame_->nb_samples) + 256;
+        QByteArray chunk(static_cast<int>(max_out * 2 * sizeof(float)), Qt::Uninitialized);
+        auto *out = reinterpret_cast<uint8_t *>(chunk.data());
+        const int converted = swr_convert(static_cast<SwrContext *>(swr_), &out, max_out,
+                                          const_cast<const uint8_t **>(frame_->extended_data), frame_->nb_samples);
+        if (converted > 0)
+        {
+            chunk.resize(static_cast<int>(converted * 2 * sizeof(float)));
+            pcm_out->append(chunk);
         }
     }
 }
