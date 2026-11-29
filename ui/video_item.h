@@ -99,7 +99,13 @@ public:
     // 队列深度：界面里改了立刻生效，不用重连
     void SetPendingMax(int frames) { pending_max_.store(qBound(0, frames, kQueueMaxLimit)); }
     int PendingMax() const { return pending_max_.load(); }
-    void MarkTaken() { probe_->MarkTaken(); }                                                   // 取走一帧：取走≠上屏
+    void MarkTaken() { probe_->MarkTaken(); }
+    // 渲染 pass 去向：这四种计数是用来区分"画完没交换"和"提前 return"的
+    void MarkRenderPass() { probe_->MarkRenderPass(); }
+    void MarkDrawn() { probe_->MarkDrawn(); }
+    void MarkPipelineFail() { probe_->MarkPipelineFail(); }
+    void MarkConvertFail() { probe_->MarkConvertFail(); }
+    void MarkNoFramePass() { probe_->MarkNoFramePass(); }                                                   // 取走一帧：取走≠上屏
     void RecordConvert(qint64 record_us, qint64 wait_us) { probe_->RecordConvert(record_us, wait_us); } // 转色耗时交给探针统计
     // 音频时钟：返回"声卡此刻正在播的 PTS"，没开音频时返回 0（同步探针会跳过）
     void SetAudioClockGetter(std::function<qint64()> getter) { audio_clock_ = std::move(getter); }

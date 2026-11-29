@@ -169,9 +169,44 @@ void FrameProbe::OnVideoPts(qint64 pts_us)
 }
 
 // 渲染线程取走一帧：它可能画出上屏，也可能因为窗口不可见而消失，后者不该算"丢"
+// 渲染 pass 的四种去向，分开记
+void FrameProbe::MarkRenderPass()
+{
+    render_pass_.ref();
+}
+
+void FrameProbe::MarkDrawn()
+{
+    render_drawn_.ref();
+}
+
+void FrameProbe::MarkPipelineFail()
+{
+    pipe_fail_.ref();
+}
+
+void FrameProbe::MarkConvertFail()
+{
+    conv_fail_.ref();
+}
+
+void FrameProbe::MarkNoFramePass()
+{
+    no_frame_.ref();
+}
+
 void FrameProbe::MarkTaken()
 {
     frames_taken_.ref();
+}
+
+// 队列水位：一直顶在 5 说明入队快于出队，丢帧不可避免
+void FrameProbe::OnQueueDepth(int depth)
+{
+    if (depth > queue_max_)
+    {
+        queue_max_ = depth;
+    }
 }
 
 void FrameProbe::MarkDropped()
@@ -343,6 +378,14 @@ void FrameProbe::ReportSecond()
     fps_last_taken_ = taken;
     const int second_unshown = qMax(0, second_taken - second_swapped);
 
+    // 渲染 pass 的去向（提到 1s 行之前读，两行日志用同一批数）
+    const int passes = render_pass_.fetchAndStoreRelaxed(0);
+    const int drawn = render_drawn_.fetchAndStoreRelaxed(0);
+    const int pipe_fail = pipe_fail_.fetchAndStoreRelaxed(0);
+    const int conv_fail = conv_fail_.fetchAndStoreRelaxed(0);
+    const int no_frame = no_frame_.fetchAndStoreRelaxed(0);
+    const int drawn_unswapped = qMax(0, drawn - second_swapped);
+
     const int dropped_second = dropped;
     frames_dropped_.storeRelaxed(0);
 
@@ -373,12 +416,12 @@ void FrameProbe::ReportSecond()
     const qint64 bytes = qsc::stream::VideoTraffic::Instance().TakeBytes();
     const double mbps = static_cast<double>(bytes) * 8.0 / 1000000.0;
 
-    qInfo().noquote() << QStringLiteral("[perf] 1s 到达 %1 帧，上屏 %2 帧，丢 %3（%4%），取走未呈现 %5，实际 %6 Mbps")
+    qInfo().noquote() << QStringLiteral("[perf] 1s 到达 %1 帧，上屏 %2 帧，丢 %3（%4%），画完未交换 %5，实际 %6 Mbps")
                              .arg(second_arrived)
                              .arg(second_swapped)
                              .arg(dropped_second)
                              .arg(lat_total > 0 ? (dropped_second * 100 / qMax(1, second_arrived)) : 0)
-                             .arg(second_unshown)
+                             .arg(drawn_unswapped)
                              .arg(mbps, 0, 'f', 1);
 
     if (lat_total > 0)
@@ -406,6 +449,17 @@ void FrameProbe::ReportSecond()
                                  .arg(percent(swap_17_34, swap_total))
                                  .arg(percent(swap_gt34, swap_total));
     }
+
+    qInfo().noquote() << QStringLiteral("[perf]     待上屏队列峰值 %1 帧").arg(queue_max_);
+
+    // 渲染 pass 的去向：pass ≥ 画完 ≥ 交换；差额落在哪一栏就说明卡在哪一步
+    qInfo().noquote() << QStringLiteral("[perf]     渲染 pass %1 / 画完 %2 / 交换 %3 / 无帧 %4 / 管线失败 %5 / 转色失败 %6")
+                             .arg(passes)
+                             .arg(drawn)
+                             .arg(second_swapped)
+                             .arg(no_frame)
+                             .arg(pipe_fail)
+                             .arg(conv_fail);
 
     // 设备端出帧间隔：这是手机真实的节奏，和"我们取走的时刻"是两回事
     if (pts_samples_ > 0)

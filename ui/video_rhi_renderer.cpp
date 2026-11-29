@@ -308,10 +308,12 @@ void VideoRhiRenderer::render(QRhiCommandBuffer *cb)
 {
     if (item_ == nullptr || !has_frame_)
     {
+        item_->MarkNoFramePass();
         return;
     }
 
     // 两条路径对称：解码纹理已经在显存就直接转色 + 画，否则先把 CPU 平面传上去
+    item_->MarkRenderPass();
     if (frame_has_native_)
     {
         RenderNativeFrame(cb);
@@ -327,6 +329,7 @@ void VideoRhiRenderer::RenderSoftwareFrame(QRhiCommandBuffer *cb)
 {
     if (!EnsurePipeline(frame_size_))
     {
+        item_->MarkPipelineFail();
         return;
     }
 
@@ -360,6 +363,7 @@ void VideoRhiRenderer::RenderSoftwareFrame(QRhiCommandBuffer *cb)
     cb->endPass();
 
     item_->MarkRenderEnd(draw_start_us, trace_);
+    item_->MarkDrawn();
 }
 
 
@@ -372,6 +376,7 @@ void VideoRhiRenderer::RenderNativeFrame(QRhiCommandBuffer *cb)
     const QSize target_size = renderTarget()->pixelSize();
     if (!EnsureRgbaPipeline(target_size))
     {
+        item_->MarkPipelineFail();
         return;
     }
 
@@ -384,6 +389,7 @@ void VideoRhiRenderer::RenderNativeFrame(QRhiCommandBuffer *cb)
     if (!convert_.Convert(native.texture, native.subresource, native.fence, native.fence_value,
                           reinterpret_cast<void *>(target_object), target_size.width(), target_size.height(), &error))
     {
+        item_->MarkConvertFail();
         static bool convert_warned = false;
         if (!convert_warned)
         {
@@ -411,6 +417,7 @@ void VideoRhiRenderer::RenderNativeFrame(QRhiCommandBuffer *cb)
     cb->endPass();
 
     item_->MarkRenderEnd(draw_start_us, trace_);
+    item_->MarkDrawn();
 }
 
 // 采样「已转色 RGBA 纹理」的管线。画布尺寸变了要重建纹理和绑定
