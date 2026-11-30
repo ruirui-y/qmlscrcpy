@@ -1,10 +1,10 @@
 {
-    "latest": "0.4.5",
+    "latest": "0.4.6",
     "minimum": "0.1.0",
     "url": "https://gitee.com/bai-maxifeng/qmlscrcpy/releases",
-    "notes": "声画偏差从 270ms 压到 62ms（不影响操作手感）；修复音频时钟与探针泄漏",
-    "published_at": "2026-11-29",
-    "exe": "https://gitee.com/bai-maxifeng/qmlscrcpy/releases/download/v0.4.5/QmlScrcpy_Setup_0.4.5.exe",
-    "size": 50040547,
-    "sha256": "a08fe1fac23132961a5ec7b15e79f74e0bd7f10b89649e1f8cc458da2249e418"
+    "notes": "分辨率与待上屏队列可调（丢帧率减半），两条链路改无锁，丢帧统计修正",
+    "published_at": "2026-11-30",
+    "exe": "https://gitee.com/bai-maxifeng/qmlscrcpy/releases/download/v0.4.6/QmlScrcpy_Setup_0.4.6.exe",
+    "size": 50046563,
+    "sha256": "d7632aaf37368bb06be7ab54c2c20f79c9bb591f3156b510306c385116048496"
 }
