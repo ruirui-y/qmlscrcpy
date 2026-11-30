@@ -507,6 +507,7 @@ build\windows-debug\bin\Debug\QmlScrcpy.exe
 | [分辨率与丢帧实测](docs/03-视频与解码/分辨率与丢帧实测.md) | 四档分辨率的解码成本对照；丢帧发生在"到达→上屏"之间、为什么低分辨率丢得更多 |
 | [音频转发](docs/03-视频与解码/音频转发.md) | 四步走的音频链路：三条 socket 握手、Opus 解码、读包限速的坑、WASAPI 出声（默认开）、声画偏差实测 270→62ms |
 | [视频链路与图形API演进全景图](docs/经验知识/视频链路与图形API演进全景图.md) | 四代演进一条因果链：软解 → D3D11 读回 → D3D11 零拷贝失败 → D3D12 + RHI 零拷贝，含对比表与各代卡点 |
+| [原子变量与内存序：从 SPSC 到 MPMC](docs/经验知识/原子变量与内存序_从SPSC到MPMC.md) | 讨论稿：三层正交模型、六种内存序、RMW 与 CAS、SPSC 所有权模型（本仓库实锚）、MPSC 号牌制、MPMC 接力棒 |
 | [QTcpSocket 读取的两个陷阱](docs/经验知识/QTcpSocket读取的两个陷阱.md) | waitForReadyRead 只在有新数据时返回、read(n) 按还差多少要；附积压/耗时两个判据 |
 | [Git 使用](docs/04-构建与发布/git使用.md) | 分支模型、回退与找回、实验分支保命顺序、draft PR、本项目踩过的 git 坑 |
 | [开发环境](docs/04-构建与发布/开发环境.md) | VS 文件夹视图丢 Git 图标：冷启动时序竞态，含 ActivityLog 取证与桌面脚本绕过 |
