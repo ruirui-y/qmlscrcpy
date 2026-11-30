@@ -19,6 +19,11 @@
 namespace qsc::base
 {
 
+// 缓存行大小：x86/ARM 主流都是 64 字节。
+// 标准里有 std::hardware_destructive_interference_size，但 MSVC/GCC 的支持情况不一致，
+// 这里直接写 64，代价是常量可能不准，收益是两个下标一定不会挤在同一行
+constexpr std::size_t kCacheLine = 64;
+
 template <typename T, std::size_t Capacity>
 class SpscQueue
 {
@@ -83,8 +88,10 @@ private:
     static constexpr std::size_t kMask = Capacity - 1;
 
     std::array<T, Capacity> slots_{};                                                           // 槽位本体，只用下标区分归属
-    std::atomic<std::size_t> head_{0};                                                          // 消费者下标，只有消费者写
-    std::atomic<std::size_t> tail_{0};                                                          // 生产者下标，只有生产者写
+    // 两个下标各占一条缓存行：假共享（false sharing）是"物理同房、逻辑无关"的代价，
+    // 分开之后生产者写 tail_ 不会让消费者核里的 head_ 行失效
+    alignas(kCacheLine) std::atomic<std::size_t> head_{0};                                      // 消费者下标，只有消费者写
+    alignas(kCacheLine) std::atomic<std::size_t> tail_{0};                                      // 生产者下标，只有生产者写
 };
 
 
@@ -171,6 +178,7 @@ private:
     static constexpr std::size_t kMask = Capacity - 1;
 
     std::array<T, Capacity> slots_{};
-    std::atomic<std::size_t> head_{0};                                                          // 消费者写
-    std::atomic<std::size_t> tail_{0};                                                          // 生产者写
+    // 同样各占一条缓存行，批量版同样怕假共享
+    alignas(kCacheLine) std::atomic<std::size_t> head_{0};                                      // 消费者写
+    alignas(kCacheLine) std::atomic<std::size_t> tail_{0};                                      // 生产者写
 };} // namespace qsc::base
