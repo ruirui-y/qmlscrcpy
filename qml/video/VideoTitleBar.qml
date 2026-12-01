@@ -28,13 +28,13 @@ Rectangle
         property point pressGlobal
         property point pressWindow
 
-        onPressed:
+        onPressed: (mouse) =>
         {
             pressGlobal = dragArea.mapToGlobal(mouse.x, mouse.y)
             pressWindow = Qt.point(Window.window.x, Window.window.y)
         }
 
-        onPositionChanged:
+        onPositionChanged: (mouse) =>
         {
             if (!pressed)
             {

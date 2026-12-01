@@ -22,13 +22,13 @@ Rectangle
         property point pressGlobal
         property point pressWindow
 
-        onPressed:
+        onPressed: (mouse) =>
         {
             pressGlobal = toolBarDragArea.mapToGlobal(mouse.x, mouse.y)
             pressWindow = Qt.point(Window.window.x, Window.window.y)
         }
 
-        onPositionChanged:
+        onPositionChanged: (mouse) =>
         {
             if (!pressed)
             {
@@ -40,7 +40,7 @@ Rectangle
         }
 
         // 滚轮滚动侧边栏：Flickable 的 interactive 关了，滚动只能自己算
-        onWheel:
+        onWheel: (wheel) =>
         {
             const max_y = Math.max(0, toolFlick.contentHeight - toolFlick.height)
             toolFlick.contentY = Math.max(0, Math.min(max_y, toolFlick.contentY - wheel.angleDelta.y / 2))
