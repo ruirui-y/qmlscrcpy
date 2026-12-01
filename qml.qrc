@@ -5,6 +5,11 @@
         <file>qml/SettingsWindow.qml</file>
         <file>qml/components/ThemedComboBox.qml</file>
         <file>qml/components/ThemedField.qml</file>
+        <file>qml/video/ClickMarker.qml</file>
+        <file>qml/video/VideoToolButton.qml</file>
+        <file>qml/video/KeyMapOverlay.qml</file>
+        <file>qml/video/VideoTitleBar.qml</file>
+        <file>qml/video/VideoToolBar.qml</file>
         <file alias="app.ico">resources/app.ico</file>
     </qresource>
 </RCC>

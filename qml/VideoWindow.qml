@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import QtQuick.Window
 import QmlScrcpy 1.0
 import "components"
+import "video"
 
 // 投屏窗：一扇窗口里水平排两块 —— 左边是"视频窗（标题栏 + 画面）"，右边是工具栏列。
 //
@@ -68,40 +69,6 @@ Window
     }
 
     // 一个按钮：文字 + 选中态配色 + 悬停提示 + 点击回调
-    component ToolButton: Rectangle
-    {
-        id: button
-
-        property string label: ""
-        property string tip: ""                                                                 // 悬停时显示在标题栏的说明
-        property bool active: false
-        signal clicked()
-
-        width: parent.width
-        height: 32
-        radius: 3
-        color: area.containsMouse ? "#2f2f2f" : (active ? "#2b4a6f" : "transparent")
-
-        Text
-        {
-            anchors.centerIn: parent
-            text: button.label
-            color: button.active ? "#ffffff" : "#c8c8c8"
-            font.pixelSize: 13
-            font.bold: true
-        }
-
-        MouseArea
-        {
-            id: area
-            anchors.fill: parent
-            hoverEnabled: true
-            cursorShape: Qt.PointingHandCursor
-            onClicked: button.clicked()
-            onEntered: videoWindow.hint = button.tip
-            onExited: videoWindow.hint = ""
-        }
-    }
 
     RowLayout
     {
@@ -115,135 +82,33 @@ Window
             Layout.fillHeight: true
             spacing: 0
 
-            Rectangle
+            // 标题栏：拖动 + 最小化 / 关闭（实现见 video/VideoTitleBar.qml）
+            VideoTitleBar
             {
-                id: titleBar
-
-                Layout.fillWidth: true
-                Layout.preferredHeight: 30
-                color: "#1c1c1c"
-
-                // 拖动：按屏幕绝对坐标算位移，窗口自己移动不会污染计算
-                MouseArea
+                title:
                 {
-                    id: dragArea
-
-                    anchors.fill: parent
-                    cursorShape: Qt.SizeAllCursor
-                    property point pressGlobal
-                    property point pressWindow
-
-                    onPressed:
+                    let text = deviceController.deviceName.length > 0
+                            ? deviceController.deviceName : qsTr("未连接")
+                    if (videoWindow.fps > 0)
                     {
-                        pressGlobal = dragArea.mapToGlobal(mouse.x, mouse.y)
-                        pressWindow = Qt.point(videoWindow.x, videoWindow.y)
+                        text += "   " + videoWindow.fps + " fps"
                     }
-                    onPositionChanged:
+                    if (videoWindow.frameSize.width > 0)
                     {
-                        if (!pressed)
-                        {
-                            return
-                        }
-                        const current = dragArea.mapToGlobal(mouse.x, mouse.y)
-                        videoWindow.x = pressWindow.x + (current.x - pressGlobal.x)
-                        videoWindow.y = pressWindow.y + (current.y - pressGlobal.y)
+                        text += "   " + videoWindow.frameSize.width + "x" + videoWindow.frameSize.height
                     }
+                    return text
                 }
 
-                // 默认显示设备名 + 帧率 + 分辨率；有悬停提示时临时顶替
-                Label
+                onMinimizeRequested: videoWindow.showMinimized()
+
+                onCloseRequested:
                 {
-                    anchors.left: parent.left
-                    anchors.leftMargin: 22                                                      // 让开左上角那个缩放把手
-                    anchors.right: windowButtons.left
-                    anchors.rightMargin: 6
-                    anchors.verticalCenter: parent.verticalCenter
-                    elide: Text.ElideRight
-                    text:
+                    if (deviceController.connected)
                     {
-                        let text = deviceController.deviceName.length > 0
-                                ? deviceController.deviceName : qsTr("未连接")
-                        if (videoWindow.fps > 0)
-                        {
-                            text += "   " + videoWindow.fps + " fps"
-                        }
-                        if (videoWindow.frameSize.width > 0)
-                        {
-                            text += "   " + videoWindow.frameSize.width + "x" + videoWindow.frameSize.height
-                        }
-                        return text
+                        deviceController.Disconnect()
                     }
-                    color: "#d0d6de"
-                    font.pixelSize: 14
-                    font.bold: true
-                }
-
-                Row
-                {
-                    id: windowButtons
-
-                    anchors.right: parent.right
-                    anchors.rightMargin: 6
-                    anchors.verticalCenter: parent.verticalCenter
-                    spacing: 4
-
-                    // 最小化
-                    Rectangle
-                    {
-                        width: 22
-                        height: 20
-                        color: minimizeArea.containsMouse ? "#333333" : "transparent"
-
-                        Text
-                        {
-                            anchors.centerIn: parent
-                            text: "—"
-                            color: "#c8c8c8"
-                            font.pixelSize: 12
-                        }
-
-                        MouseArea
-                        {
-                            id: minimizeArea
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            onClicked: videoWindow.showMinimized()
-                        }
-                    }
-
-                    // 关闭：只关这扇窗（主窗还在，进程不退出）
-                    Rectangle
-                    {
-                        width: 22
-                        height: 20
-                        color: closeArea.containsMouse ? "#8c2b2b" : "transparent"
-
-                        Text
-                        {
-                            anchors.centerIn: parent
-                            text: "✕"
-                            color: "#c8c8c8"
-                            font.pixelSize: 12
-                        }
-
-                        MouseArea
-                        {
-                            id: closeArea
-                            anchors.fill: parent
-                            hoverEnabled: true
-                            cursorShape: Qt.PointingHandCursor
-                            // 关窗就等于断开：只藏窗口的话主窗还显示"已连接"，再点连接也叫不回来
-                            onClicked:
-                            {
-                                if (deviceController.connected)
-                                {
-                                    deviceController.Disconnect()
-                                }
-                                videoWindow.visible = false
-                            }
-                        }
-                    }
+                    videoWindow.visible = false
                 }
             }
 
@@ -263,303 +128,17 @@ Window
 
                 // 点击落点标记：按下时在鼠标位置闪一下，旁边显示换算出的设备坐标。
                 // 用途是肉眼核对"我点的位置"和"手机上反应的位置"，长时间使用后如果对不上，一看便知。
-                Item
+                // 点击落点标记：按下时在鼠标位置闪一下并显示设备坐标（实现见 video/ClickMarker.qml）
+                ClickMarker
                 {
-                    id: clickMark
-                    width: 150
-                    height: 52
-                    visible: false
-                    opacity: 1
-                    z: 4
-
-                    function flash(px, py, devX, devY)
-                    {
-                        x = px - 24
-                        y = py - 24
-                        clickLabel.text = devX + "," + devY
-                        visible = true
-                        opacity = 1
-                        clickFade.restart()
-                    }
-
-                    Rectangle
-                    {
-                        width: 48
-                        height: 48
-                        radius: 24
-                        color: "#66ffd24a"
-                        border.width: 3
-                        border.color: "#ffd24a"
-                    }
-
-                    Text
-                    {
-                        id: clickLabel
-                        x: 54
-                        anchors.verticalCenter: parent.verticalCenter
-                        color: "#ffd24a"
-                        font.pixelSize: 11
-                        style: Text.Outline
-                        styleColor: "#000000"
-                    }
-
-                    SequentialAnimation
-                    {
-                        id: clickFade
-                        running: false
-
-                        PauseAnimation
-                        {
-                            duration: 700
-                        }
-
-                        NumberAnimation
-                        {
-                            target: clickMark
-                            property: "opacity"
-                            to: 0
-                            duration: 400
-                        }
-
-                        onStopped: clickMark.visible = false
-                    }
-                }
-
-                // 用 JS 的 connect 显式接信号：C++ 信号在 Connections 里按名字匹配不上（Qt 6 的限制），
-                // 直接连 Signal.connect 更省事，也方便以后在同一个回调里加别的事
-                Component.onCompleted:
-                {
-                    videoSurface.SigClicked.connect(function(x, y, devX, devY)
-                    {
-                        console.log("[qmlclick]", x, y, clickMark.width, clickMark.height)
-                        clickMark.flash(x, y, devX, devY)
-                        console.log("[qmlclick] after", clickMark.visible, clickMark.x, clickMark.y, clickMark.opacity)
-                    })
+                    surface: videoSurface
                 }
 
                 // 键位映射叠加层：只在「映射 编辑」时出现，圆点位置就是触摸落点
-                Rectangle
+                // 键位映射叠加层：只在「映射 编辑」时出现（实现见 video/KeyMapOverlay.qml）
+                KeyMapOverlay
                 {
-                    id: keyMapOverlay
-                    property int steerEditIndex: -1                                                         // 正在改键的摇杆下标，-1 表示没开
-                    property var steerEditItem: null
                     anchors.fill: parent
-                    visible: videoController.mapMode === 2
-                    color: "#33000000"
-                    z: 5
-
-                    // 录制时由叠加层接键盘：VideoItem 在编辑模式下拿不到焦点，只能在这里收键
-                    focus: videoController.recording
-                    Keys.onPressed:
-                    {
-                        videoController.BindRecordedKey(event.key)
-                        event.accepted = true
-                    }
-
-                    Repeater
-                    {
-                        model: videoController.keyMapItems
-
-                        Rectangle
-                        {
-                            width: 34
-                            height: 34
-                            radius: 17
-                            color: "#cc2b4a6f"
-                            border.width: 1
-                            border.color: "#5aa9ff"
-
-                            // 位置用绑定算：窗口尺寸变化时圆点跟着走；拖动时在 onPressed 里断掉绑定
-                            x: modelData.x * keyMapOverlay.width - width / 2
-                            y: modelData.y * keyMapOverlay.height - height / 2
-
-                            Text
-                            {
-                                anchors.centerIn: parent
-                                text: modelData.type === 2 ? "◎" : (modelData.key.length > 0 ? modelData.key : "?")
-                                color: "#ffffff"
-                                font.pixelSize: 12
-                                font.bold: true
-                            }
-
-                            MouseArea
-                            {
-                                anchors.fill: parent
-                                acceptedButtons: Qt.LeftButton | Qt.RightButton
-                                drag.target: parent
-                                drag.minimumX: -parent.width / 2
-                                drag.maximumX: keyMapOverlay.width - parent.width / 2
-                                drag.minimumY: -parent.height / 2
-                                drag.maximumY: keyMapOverlay.height - parent.height / 2
-
-                                // 按下时把 x/y 的绑定断掉，否则拖动会被绑定值拉回原位
-                                onPressed:
-                                {
-                                    if (mouse.button === Qt.LeftButton)
-                                    {
-                                        parent.x = parent.x
-                                        parent.y = parent.y
-                                    }
-                                }
-
-                                // 松手才写回模型：拖动过程中写会触发 Repeater 重建，圆点会跳
-                                onReleased:
-                                {
-                                    const nx = Math.max(0, Math.min(1, (parent.x + parent.width / 2) / keyMapOverlay.width))
-                                    const ny = Math.max(0, Math.min(1, (parent.y + parent.height / 2) / keyMapOverlay.height))
-                                    videoController.MoveKeyMapItem(modelData.index, nx, ny)
-                                }
-
-                                onClicked:
-                                {
-                                    if (mouse.button === Qt.RightButton)
-                                    {
-                                        videoController.RemoveKeyMapItem(modelData.index)
-                                        keyMapOverlay.steerEditIndex = -1
-                                    }
-                                    else if (modelData.type !== 2)
-                                    {
-                                        videoController.BeginKeyRecord(modelData.index)
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    // 新增键位：填键名 + 选类型，加在画面中心，之后拖到目标位置
-                    Rectangle
-                    {
-                        id: addPanel
-                        anchors.left: parent.left
-                        anchors.bottom: parent.bottom
-                        anchors.margins: 12
-                        width: 210
-                        height: 40
-                        radius: 6
-                        color: "#cc101820"
-                        border.width: 1
-                        border.color: "#2c323c"
-
-                        Row
-                        {
-                            anchors.fill: parent
-                            anchors.margins: 6
-                            spacing: 6
-
-                            ThemedField
-                            {
-                                id: newKeyField
-                                width: 54
-                                height: 28
-                                placeholderText: qsTr("键")
-                            }
-
-                            ThemedComboBox
-                            {
-                                id: newTypeBox
-                                width: 74
-                                height: 28
-                                model: [ qsTr("点按"), qsTr("按住"), qsTr("摇杆") ]
-                            }
-
-                            ToolButton
-                            {
-                                width: 54
-                                label: qsTr("添加")
-                                onClicked:
-                                {
-                                    if (newKeyField.text.length > 0)
-                                    {
-                                        videoController.AddKeyMapItem(newTypeBox.currentIndex, newKeyField.text, 0.5, 0.5, newKeyField.text)
-                                        newKeyField.text = ""
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    Text
-                    {
-                        anchors.top: parent.top
-                        anchors.left: parent.left
-                        anchors.margins: 12
-                        text: videoController.recording
-                            ? qsTr("请按下要绑定的键…（Esc 取消）")
-                            : qsTr("编辑模式：拖圆点调位置，右键删除，点圆点可重绑按键")
-                        color: "#9cc4ff"
-                        font.pixelSize: 12
-                    }
-
-                    // 摇杆改键：点一下摇杆圆点就弹出来，四个方向各填一个键
-                    Rectangle
-                    {
-                        id: steerPanel
-                        anchors.right: parent.right
-                        anchors.bottom: parent.bottom
-                        anchors.margins: 12
-                        width: 230
-                        height: 76
-                        radius: 6
-                        color: "#cc101820"
-                        border.width: 1
-                        border.color: "#2c323c"
-                        visible: keyMapOverlay.steerEditIndex >= 0
-
-                        Column
-                        {
-                            anchors.fill: parent
-                            anchors.margins: 8
-                            spacing: 6
-
-                            Row
-                            {
-                                spacing: 6
-
-                                Repeater
-                                {
-                                    id: steerFields
-                                    model: [ { "hint": qsTr("上"), "id": "up" }, { "hint": qsTr("下"), "id": "down" },
-                                             { "hint": qsTr("左"), "id": "left" }, { "hint": qsTr("右"), "id": "right" } ]
-
-                                    ThemedField
-                                    {
-                                        width: 46
-                                        height: 26
-                                        placeholderText: modelData.hint
-                                    }
-                                }
-                            }
-
-                            Row
-                            {
-                                spacing: 6
-
-                                ToolButton
-                                {
-                                    width: 70
-                                    label: qsTr("保存")
-                                    onClicked:
-                                    {
-                                        const item = keyMapOverlay.steerEditItem
-                                        if (item)
-                                        {
-                                            videoController.SetSteerKeys(keyMapOverlay.steerEditIndex,
-                                                steerFields.itemAt(0).text, steerFields.itemAt(1).text,
-                                                steerFields.itemAt(2).text, steerFields.itemAt(3).text)
-                                        }
-                                        keyMapOverlay.steerEditIndex = -1
-                                    }
-                                }
-
-                                ToolButton
-                                {
-                                    width: 70
-                                    label: qsTr("取消")
-                                    onClicked: keyMapOverlay.steerEditIndex = -1
-                                }
-                            }
-                        }
-                    }
                 }
                 // 文件拖放：把文件拖进画面就推到手机 Download/，拖动时给个高亮提示
                 DropArea
@@ -742,28 +321,28 @@ Window
                     width: parent.width
                     spacing: 4
 
-                    ToolButton
+                    VideoToolButton
                     {
                         label: qsTr("返回")
                         tip: qsTr("返回上一级（设备息屏时还会点亮屏幕）")
                         onClicked: videoController.SendBack()
                     }
 
-                    ToolButton
+                    VideoToolButton
                     {
                         label: qsTr("任务")
                         tip: qsTr("打开最近任务列表（相当于手机的方框键）")
                         onClicked: videoController.SendRecents()
                     }
 
-                    ToolButton
+                    VideoToolButton
                     {
                         label: qsTr("桌面")
                         tip: qsTr("回到手机桌面（相当于手机的 Home 键）")
                         onClicked: videoController.SendHome()
                     }
 
-                    ToolButton
+                    VideoToolButton
                     {
                         label: videoController.wheelMode === "drag"
                         ? qsTr("滑动 %1").arg(videoController.dragPixels) : qsTr("滚动")
@@ -781,14 +360,14 @@ Window
                         spacing: 4
                         visible: videoController.wheelMode === "drag"
 
-                        ToolButton
+                        VideoToolButton
                         {
                             width: (parent.width - parent.spacing) / 2
                             label: qsTr("−5")
                             onClicked: videoController.AdjustDragPixels(-5)
                         }
 
-                        ToolButton
+                        VideoToolButton
                         {
                             width: (parent.width - parent.spacing) / 2
                             label: qsTr("+5")
@@ -802,14 +381,14 @@ Window
                         spacing: 4
                         visible: videoController.wheelMode === "drag"
 
-                        ToolButton
+                        VideoToolButton
                         {
                             width: (parent.width - parent.spacing) / 2
                             label: qsTr("−1")
                             onClicked: videoController.AdjustDragPixels(-1)
                         }
 
-                        ToolButton
+                        VideoToolButton
                         {
                             width: (parent.width - parent.spacing) / 2
                             label: qsTr("+1")
@@ -823,7 +402,7 @@ Window
                         width: parent.width
                         spacing: 4
 
-                        ToolButton
+                        VideoToolButton
                         {
                             width: (parent.width - parent.spacing) / 2
                             label: qsTr("−")
@@ -831,7 +410,7 @@ Window
                             onClicked: videoController.AdjustDragScale(-1)
                         }
 
-                        ToolButton
+                        VideoToolButton
                         {
                             width: (parent.width - parent.spacing) / 2
                             label: qsTr("+")
@@ -852,7 +431,7 @@ Window
                     }
 
                     // 捏合缩放：修饰键 + 滚轮，点一下换下一个修饰键；按着时后面多个圆点
-                    ToolButton
+                    VideoToolButton
                     {
                         label: videoController.pinchModifier === "none"
                             ? qsTr("捏合 关")
@@ -864,7 +443,7 @@ Window
                     }
 
                     // 键位映射：关 → 玩 → 编辑 → 关
-                    ToolButton
+                    VideoToolButton
                     {
                         label: videoController.mapMode === 0
                             ? qsTr("映射 关")
@@ -875,7 +454,7 @@ Window
                     }
 
                     // 连点：抢票用，按住空格固定 50ms 一次在鼠标位置连点；点一下开关
-                    ToolButton
+                    VideoToolButton
                     {
                         label: videoController.clickerInterval > 0
                             ? qsTr("连点 %1").arg(videoController.clickerInterval)
@@ -885,49 +464,49 @@ Window
                         onClicked: videoController.CycleClicker()
                     }
 
-                    ToolButton
+                    VideoToolButton
                     {
                         label: qsTr("音量 +")
                         tip: qsTr("设备音量加一档")
                         onClicked: videoController.SendVolumeUp()
                     }
 
-                    ToolButton
+                    VideoToolButton
                     {
                         label: qsTr("音量 −")
                         tip: qsTr("设备音量减一档")
                         onClicked: videoController.SendVolumeDown()
                     }
 
-                    ToolButton
+                    VideoToolButton
                     {
                         label: qsTr("截图")
                         tip: qsTr("保存当前画面到 screenshots 目录，并复制到剪贴板")
                         onClicked: videoController.SaveScreenshot()
                     }
 
-                    ToolButton
+                    VideoToolButton
                     {
                         label: qsTr("发给手机")
                         tip: qsTr("把电脑剪贴板里的文字写进手机剪贴板，并自动粘贴到当前输入框")
                         onClicked: videoController.SendClipboardToDevice()
                     }
 
-                    ToolButton
+                    VideoToolButton
                     {
                         label: qsTr("取回电脑")
                         tip: qsTr("读取手机剪贴板，写进电脑剪贴板")
                         onClicked: videoController.PullClipboardFromDevice()
                     }
 
-                    ToolButton
+                    VideoToolButton
                     {
                         label: qsTr("文件首页")
                         tip: qsTr("打开手机「文件管理」首页，传过去的文件在 Download/QmlScrcpy")
                         onClicked: videoController.OpenUploadDir()
                     }
 
-                    ToolButton
+                    VideoToolButton
                     {
                         label: videoWindow.displayOff ? qsTr("亮屏") : qsTr("息屏")
                         tip: qsTr("只关/开屏幕显示，不动锁屏和电源状态")
@@ -939,14 +518,14 @@ Window
                         }
                     }
 
-                    ToolButton
+                    VideoToolButton
                     {
                         label: qsTr("电源")
                         tip: qsTr("按一下手机电源键：锁屏或点亮屏幕（「息屏」只关显示，不锁屏）")
                         onClicked: videoController.SendPower()
                     }
 
-                    ToolButton
+                    VideoToolButton
                     {
                         label: qsTr("置顶")
                         tip: qsTr("让投屏窗一直显示在其它窗口前面")
@@ -954,7 +533,7 @@ Window
                         onClicked: videoWindow.pinned = !videoWindow.pinned
                     }
 
-                    ToolButton
+                    VideoToolButton
                     {
                         label: videoWindow.visibility === Window.FullScreen ? qsTr("还原") : qsTr("全屏")
                         tip: qsTr("投屏窗全屏／还原")
@@ -963,7 +542,7 @@ Window
                         ? Window.Windowed : Window.FullScreen
                     }
 
-                    ToolButton
+                    VideoToolButton
                     {
                         label: qsTr("复位")
                         tip: qsTr("把窗口尺寸恢复成默认（横屏 900x400，竖屏按画面比例）")
