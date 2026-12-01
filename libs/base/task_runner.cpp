@@ -1,5 +1,8 @@
 #include "base/task_runner.h"
 
+#include "base/log.h"
+
+#include <QElapsedTimer>
 #include <QMetaObject>
 #include <QObject>
 #include <QString>
@@ -58,7 +61,8 @@ TaskRunner &TaskRunner::Instance()
 
 void TaskRunner::Post(std::function<void()> task)
 {
-    if (task == nullptr || worker_ == nullptr)
+    // 已经在收尾了就不再收新任务：quit 之后投进来的没人跑，只会让 wait 白等
+    if (task == nullptr || worker_ == nullptr || closing_.load())
     {
         return;
     }
@@ -74,12 +78,26 @@ void TaskRunner::Shutdown()
         return;
     }
 
+    closing_.store(true);                                                                        // 之后 Post 一律丢弃
+
     // quit 让事件循环跑完队列里剩下的任务后退出
     thread_->quit();
-    if (!thread_->wait(3000))
+    QElapsedTimer timer;
+    timer.start();
+    if (!thread_->wait(2000))
     {
         thread_->requestInterruption();
-        thread_->wait(1000);
+        if (!thread_->wait(2000))
+        {
+            // 线程还卡着（多半在某条 adb 调用里）。这时候绝不能 delete ——
+            // QThread 析构发现线程还在跑会直接 qFatal 崩掉（2026-12-01 那次退出崩溃就是它）。
+            // 进程马上要走 ExitProcess，这里有意泄漏这一个对象，比崩掉划算
+            qCWarning(qsc::base::lcApp) << "[task] 工作线程" << timer.elapsed()
+                                        << "ms 还没退出，放弃回收（进程即将结束，泄漏无害）";
+            worker_ = nullptr;
+            thread_ = nullptr;
+            return;
+        }
     }
 
     delete worker_;                                                                              // 线程已停，可以在这里删

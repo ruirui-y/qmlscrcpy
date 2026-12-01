@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 #include <functional>
 
 class QObject;
@@ -32,6 +33,7 @@ private:
 
     QThread *thread_ = nullptr;                                                                 // 常驻后台线程，名字 qsc-worker
     QObject *worker_ = nullptr;                                                                 // 住在那个线程里，靠它投递任务
+    std::atomic<bool> closing_{false};                                                          // 开始收尾后不再接受新任务
 };
 
 // 进程退出时清理：没创建过就什么都不做
