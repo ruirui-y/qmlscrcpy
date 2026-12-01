@@ -11,6 +11,7 @@
         <file>qml/video/VideoTitleBar.qml</file>
         <file>qml/video/VideoToolBar.qml</file>
         <file>qml/components/SectionTitle.qml</file>
+        <file>qml/settings/QualitySection.qml</file>
         <file>qml/settings/ShortcutSection.qml</file>
         <file>qml/settings/OtherSection.qml</file>
         <file alias="app.ico">resources/app.ico</file>
