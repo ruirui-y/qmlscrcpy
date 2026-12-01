@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Window
+import "components"
 
 // 控制窗：一行操作 + 一行状态。画面和工具栏都在 VideoWindow 里。
 // 按钮和输入框都用自绘背景：系统默认样式在不同 DPI 的屏幕上会变成白底方块。
@@ -111,7 +112,6 @@ Window
     {
         id: settingsWindow
     }
-
 
     // 一个按钮：自绘背景 + 主次两种配色
     component ActionButton: Rectangle
@@ -624,7 +624,7 @@ Window
                 anchors.margins: 12
                 spacing: 8
 
-                TextField
+                ThemedField
                 {
                     id: serialField
 
@@ -633,20 +633,9 @@ Window
                     Layout.preferredHeight: 34
                     placeholderText: qsTr("设备序列号 / IP:端口")
                     text: deviceController.proposedSerial
-                    selectByMouse: true
-                    color: "#d8dee9"
                     font.pixelSize: 13
-                    leftPadding: 10
                     verticalAlignment: TextInput.AlignVCenter
                     placeholderTextColor: "#6b7280"
-
-                    background: Rectangle
-                    {
-                        radius: 6
-                        color: "#151920"
-                        border.width: 1
-                        border.color: serialField.activeFocus ? "#3f8fdd" : "#2c323c"
-                    }
                 }
 
                 // 设备菜单开关
@@ -702,7 +691,6 @@ Window
                 }
             }
         }
-
 
         // 状态
         RowLayout

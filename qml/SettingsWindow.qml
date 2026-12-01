@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Window
+import "components"
 
 // 设置窗：画质 / 快捷键 / 其他。独立小窗口，主窗只留一个「设置」入口。
 // 用独立窗口而不是 Popup，是因为 Popup 画在父母口内部，主窗 250 高塞不下这些内容。
@@ -146,26 +147,13 @@ Window
             font.pixelSize: 12
         }
 
-        TextField
+        ThemedField
         {
             id: field
 
             Layout.fillWidth: true
-            Layout.preferredHeight: 28
             text: shortcutRow.value
-            color: "#d8dee9"
-            font.pixelSize: 12
-            leftPadding: 10
-            selectByMouse: true
             placeholderText: qsTr("留空表示禁用")
-
-            background: Rectangle
-            {
-                radius: 6
-                color: "#151920"
-                border.width: 1
-                border.color: field.activeFocus ? "#3f8fdd" : "#2c323c"
-            }
         }
     }
 
@@ -279,26 +267,15 @@ Window
                     color: "#cdd4de"
                     font.pixelSize: 12
                 }
-                TextField
+                ThemedField
                 {
                     id: fpsField
                     Layout.preferredWidth: 70
-                    Layout.preferredHeight: 28
                     text: String(deviceController.videoMaxFps)
-                    color: "#d8dee9"
-                    font.pixelSize: 12
-                    leftPadding: 8
                     validator: IntValidator
                     {
                         bottom: 0
                         top: 240
-                    }
-                    background: Rectangle
-                    {
-                        radius: 6
-                        color: "#151920"
-                        border.width: 1
-                        border.color: "#2c323c"
                     }
                 }
 
@@ -308,89 +285,13 @@ Window
                     color: "#cdd4de"
                     font.pixelSize: 12
                 }
-                ComboBox
+                ThemedComboBox
                 {
                     id: bitrateBox
                     Layout.preferredWidth: 190
-                    Layout.preferredHeight: 28
-                    font.pixelSize: 12
                     model: bitrateOptions
 
-                    ToolTip.visible: hovered
                     ToolTip.text: qsTr("码率越高越清晰；无线下太高会受带宽限制")
-
-                    // 自绘：默认样式是系统原生白底，和整套深色主题不搭
-                    background: Rectangle
-                    {
-                        radius: 6
-                        color: "#151920"
-                        border.width: 1
-                        border.color: bitrateBox.activeFocus ? "#3f8fdd" : "#2c323c"
-                    }
-
-                    contentItem: Text
-                    {
-                        leftPadding: 8
-                        text: bitrateBox.displayText
-                        color: "#d8dee9"
-                        font: bitrateBox.font
-                        verticalAlignment: Text.AlignVCenter
-                        elide: Text.ElideRight
-                    }
-
-                    indicator: Text
-                    {
-                        x: bitrateBox.width - width - 8
-                        y: (bitrateBox.height - height) / 2
-                        text: "▾"
-                        color: "#7c8698"
-                        font.pixelSize: 12
-                    }
-
-                    delegate: ItemDelegate
-                    {
-                        width: bitrateBox.width
-                        height: 28
-                        highlighted: bitrateBox.highlightedIndex === index
-
-                        contentItem: Text
-                        {
-                            leftPadding: 8
-                            text: modelData
-                            color: highlighted ? "#ffffff" : "#cdd4de"
-                            font: bitrateBox.font
-                            verticalAlignment: Text.AlignVCenter
-                        }
-
-                        background: Rectangle
-                        {
-                            color: highlighted ? "#2a3442" : "transparent"
-                        }
-                    }
-
-                    popup: Popup
-                    {
-                        width: bitrateBox.width
-                        y: bitrateBox.height
-                        implicitHeight: contentItem.implicitHeight + 2
-                        padding: 1
-
-                        background: Rectangle
-                        {
-                            radius: 6
-                            color: "#1a1f27"
-                            border.width: 1
-                            border.color: "#2c323c"
-                        }
-
-                        contentItem: ListView
-                        {
-                            clip: true
-                            implicitHeight: contentHeight
-                            model: bitrateBox.popup.visible ? bitrateBox.delegateModel : null
-                            currentIndex: bitrateBox.highlightedIndex
-                        }
-                    }
 
                     Component.onCompleted:
                     {
@@ -409,9 +310,6 @@ Window
                     color: "#7c8698"
                     font.pixelSize: 11
                 }
-
-
-
 
                 Item
                 {
@@ -462,88 +360,13 @@ Window
                     font.pixelSize: 12
                 }
 
-                ComboBox
+                ThemedComboBox
                 {
                     id: sizeBox
                     Layout.preferredWidth: 190
-                    Layout.preferredHeight: 28
-                    font.pixelSize: 12
                     model: sizeOptions
 
-                    ToolTip.visible: hovered
                     ToolTip.text: qsTr("长边像素：压得越低越省解码和带宽，画质也越糊；1440 是实测拐点")
-
-                    background: Rectangle
-                    {
-                        radius: 6
-                        color: "#151920"
-                        border.width: 1
-                        border.color: sizeBox.activeFocus ? "#3f8fdd" : "#2c323c"
-                    }
-
-                    contentItem: Text
-                    {
-                        leftPadding: 8
-                        text: sizeBox.displayText
-                        color: "#d8dee9"
-                        font: sizeBox.font
-                        verticalAlignment: Text.AlignVCenter
-                        elide: Text.ElideRight
-                    }
-
-                    indicator: Text
-                    {
-                        x: sizeBox.width - width - 8
-                        y: (sizeBox.height - height) / 2
-                        text: "▾"
-                        color: "#7c8698"
-                        font.pixelSize: 12
-                    }
-
-                    delegate: ItemDelegate
-                    {
-                        width: sizeBox.width
-                        height: 28
-                        highlighted: sizeBox.highlightedIndex === index
-
-                        contentItem: Text
-                        {
-                            leftPadding: 8
-                            text: modelData
-                            color: highlighted ? "#ffffff" : "#cdd4de"
-                            font: sizeBox.font
-                            verticalAlignment: Text.AlignVCenter
-                        }
-
-                        background: Rectangle
-                        {
-                            color: highlighted ? "#2a3442" : "transparent"
-                        }
-                    }
-
-                    popup: Popup
-                    {
-                        width: sizeBox.width
-                        y: sizeBox.height
-                        implicitHeight: contentItem.implicitHeight + 2
-                        padding: 1
-
-                        background: Rectangle
-                        {
-                            radius: 6
-                            color: "#1a1f27"
-                            border.width: 1
-                            border.color: "#2c323c"
-                        }
-
-                        contentItem: ListView
-                        {
-                            clip: true
-                            implicitHeight: contentHeight
-                            model: sizeBox.popup.visible ? sizeBox.delegateModel : null
-                            currentIndex: sizeBox.highlightedIndex
-                        }
-                    }
 
                     Component.onCompleted:
                     {
@@ -582,91 +405,16 @@ Window
                     font.pixelSize: 12
                 }
 
-                ComboBox
+                ThemedComboBox
                 {
                     id: queueBox
                     Layout.preferredWidth: 130
-                    Layout.preferredHeight: 28
-                    font.pixelSize: 12
                     model: [qsTr("0（只留最新一帧）"), qsTr("2（推荐）"), qsTr("4（更顺滑）")]
                     // 只给三个值：字段是手改配置时可能被写成别的数，选项收窄到实测过的三档
                     property var depthValues: [0, 2, 4]
                     currentIndex: Math.max(0, depthValues.indexOf(deviceController.queueDepth))
 
-                    ToolTip.visible: hovered
                     ToolTip.text: qsTr("队列越深吸抖越好，但排队会拉高延迟；0 = 只留最新一帧，最跟手")
-
-                    background: Rectangle
-                    {
-                        radius: 6
-                        color: "#151920"
-                        border.width: 1
-                        border.color: queueBox.activeFocus ? "#3f8fdd" : "#2c323c"
-                    }
-
-                    contentItem: Text
-                    {
-                        leftPadding: 8
-                        text: queueBox.displayText
-                        color: "#d8dee9"
-                        font: queueBox.font
-                        verticalAlignment: Text.AlignVCenter
-                        elide: Text.ElideRight
-                    }
-
-                    indicator: Text
-                    {
-                        x: queueBox.width - width - 8
-                        y: (queueBox.height - height) / 2
-                        text: "▾"
-                        color: "#7c8698"
-                        font.pixelSize: 12
-                    }
-
-                    delegate: ItemDelegate
-                    {
-                        width: queueBox.width
-                        height: 28
-                        highlighted: queueBox.highlightedIndex === index
-
-                        contentItem: Text
-                        {
-                            leftPadding: 8
-                            text: modelData
-                            color: highlighted ? "#ffffff" : "#cdd4de"
-                            font: queueBox.font
-                            verticalAlignment: Text.AlignVCenter
-                        }
-
-                        background: Rectangle
-                        {
-                            color: highlighted ? "#2a3442" : "transparent"
-                        }
-                    }
-
-                    popup: Popup
-                    {
-                        width: queueBox.width
-                        y: queueBox.height
-                        implicitHeight: contentItem.implicitHeight + 2
-                        padding: 1
-
-                        background: Rectangle
-                        {
-                            radius: 6
-                            color: "#1a1f27"
-                            border.width: 1
-                            border.color: "#2c323c"
-                        }
-
-                        contentItem: ListView
-                        {
-                            clip: true
-                            implicitHeight: contentHeight
-                            model: queueBox.popup.visible ? queueBox.delegateModel : null
-                            currentIndex: queueBox.highlightedIndex
-                        }
-                    }
 
                     onActivated:
                     {
@@ -686,7 +434,6 @@ Window
                     Layout.fillWidth: true
                 }
             }
-
 
             Rectangle
             {
@@ -708,89 +455,14 @@ Window
                     font.pixelSize: 12
                 }
 
-                ComboBox
+                ThemedComboBox
                 {
                     id: decodeBox
                     Layout.preferredWidth: 120
-                    Layout.preferredHeight: 28
-                    font.pixelSize: 12
                     model: [qsTr("硬解（GPU）"), qsTr("软解（CPU）")]
                     currentIndex: deviceController.decodeHardware ? 0 : 1
 
-                    ToolTip.visible: hovered
                     ToolTip.text: qsTr("硬解：GPU 解码后拷回内存，跟手；软解：CPU 解码，占用低但画面滞后 2~3 帧")
-
-                    background: Rectangle
-                    {
-                        radius: 6
-                        color: "#151920"
-                        border.width: 1
-                        border.color: decodeBox.activeFocus ? "#3f8fdd" : "#2c323c"
-                    }
-
-                    contentItem: Text
-                    {
-                        leftPadding: 8
-                        text: decodeBox.displayText
-                        color: "#d8dee9"
-                        font: decodeBox.font
-                        verticalAlignment: Text.AlignVCenter
-                        elide: Text.ElideRight
-                    }
-
-                    indicator: Text
-                    {
-                        x: decodeBox.width - width - 8
-                        y: (decodeBox.height - height) / 2
-                        text: "▾"
-                        color: "#7c8698"
-                        font.pixelSize: 12
-                    }
-
-                    delegate: ItemDelegate
-                    {
-                        width: decodeBox.width
-                        height: 28
-                        highlighted: decodeBox.highlightedIndex === index
-
-                        contentItem: Text
-                        {
-                            leftPadding: 8
-                            text: modelData
-                            color: highlighted ? "#ffffff" : "#cdd4de"
-                            font: decodeBox.font
-                            verticalAlignment: Text.AlignVCenter
-                        }
-
-                        background: Rectangle
-                        {
-                            color: highlighted ? "#2a3442" : "transparent"
-                        }
-                    }
-
-                    popup: Popup
-                    {
-                        width: decodeBox.width
-                        y: decodeBox.height
-                        implicitHeight: contentItem.implicitHeight + 2
-                        padding: 1
-
-                        background: Rectangle
-                        {
-                            radius: 6
-                            color: "#1a1f27"
-                            border.width: 1
-                            border.color: "#2c323c"
-                        }
-
-                        contentItem: ListView
-                        {
-                            clip: true
-                            implicitHeight: contentHeight
-                            model: decodeBox.popup.visible ? decodeBox.delegateModel : null
-                            currentIndex: decodeBox.highlightedIndex
-                        }
-                    }
 
                     onActivated: deviceController.decodeHardware = (index === 0)
                 }
@@ -802,28 +474,17 @@ Window
                     font.pixelSize: 12
                 }
 
-                TextField
+                ThemedField
                 {
                     id: threadField
                     Layout.preferredWidth: 60
-                    Layout.preferredHeight: 28
                     enabled: !deviceController.decodeHardware
                     text: String(deviceController.decodeThreads)
-                    color: enabled ? "#d8dee9" : "#5c6675"
-                    font.pixelSize: 12
-                    leftPadding: 8
                     horizontalAlignment: TextInput.AlignHCenter
                     validator: IntValidator
                     {
                         bottom: 1
                         top: 8
-                    }
-                    background: Rectangle
-                    {
-                        radius: 6
-                        color: "#151920"
-                        border.width: 1
-                        border.color: threadField.activeFocus ? "#3f8fdd" : "#2c323c"
                     }
 
                     onEditingFinished:
@@ -1007,25 +668,12 @@ Window
                 Layout.fillWidth: true
                 spacing: 8
 
-                TextField
+                ThemedField
                 {
                     id: uploadDirField
                     Layout.fillWidth: true
-                    Layout.preferredHeight: 28
                     text: deviceController.uploadDir
-                    color: "#d8dee9"
-                    font.pixelSize: 12
-                    leftPadding: 10
-                    selectByMouse: true
                     placeholderText: "/sdcard/Download/QmlScrcpy"
-
-                    background: Rectangle
-                    {
-                        radius: 6
-                        color: "#151920"
-                        border.width: 1
-                        border.color: uploadDirField.activeFocus ? "#3f8fdd" : "#2c323c"
-                    }
                 }
 
                 Rectangle

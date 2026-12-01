@@ -3,6 +3,7 @@ import QtQuick.Controls
 import QtQuick.Layouts
 import QtQuick.Window
 import QmlScrcpy 1.0
+import "components"
 
 // 投屏窗：一扇窗口里水平排两块 —— 左边是"视频窗（标题栏 + 画面）"，右边是工具栏列。
 //
@@ -336,7 +337,6 @@ Window
                     })
                 }
 
-
                 // 键位映射叠加层：只在「映射 编辑」时出现，圆点位置就是触摸落点
                 Rectangle
                 {
@@ -446,30 +446,19 @@ Window
                             anchors.margins: 6
                             spacing: 6
 
-                            TextField
+                            ThemedField
                             {
                                 id: newKeyField
                                 width: 54
                                 height: 28
                                 placeholderText: qsTr("键")
-                                color: "#d8dee9"
-                                font.pixelSize: 12
-                                leftPadding: 6
-                                background: Rectangle
-                                {
-                                    radius: 4
-                                    color: "#151920"
-                                    border.width: 1
-                                    border.color: "#2c323c"
-                                }
                             }
 
-                            ComboBox
+                            ThemedComboBox
                             {
                                 id: newTypeBox
                                 width: 74
                                 height: 28
-                                font.pixelSize: 12
                                 model: [ qsTr("点按"), qsTr("按住"), qsTr("摇杆") ]
                             }
 
@@ -532,21 +521,11 @@ Window
                                     model: [ { "hint": qsTr("上"), "id": "up" }, { "hint": qsTr("下"), "id": "down" },
                                              { "hint": qsTr("左"), "id": "left" }, { "hint": qsTr("右"), "id": "right" } ]
 
-                                    TextField
+                                    ThemedField
                                     {
                                         width: 46
                                         height: 26
                                         placeholderText: modelData.hint
-                                        color: "#d8dee9"
-                                        font.pixelSize: 12
-                                        leftPadding: 6
-                                        background: Rectangle
-                                        {
-                                            radius: 4
-                                            color: "#151920"
-                                            border.width: 1
-                                            border.color: "#2c323c"
-                                        }
                                     }
                                 }
                             }
