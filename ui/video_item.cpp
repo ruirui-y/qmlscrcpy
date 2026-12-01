@@ -325,6 +325,7 @@ void VideoItem::CloseDecoder()
 void VideoItem::Clear()
 {
     pending_.Clear();                                                                           // 断开时清空待上屏队列（此时读线程已停）
+    drop_held_frame_.store(true);                                                               // 让渲染线程把手里那帧也放掉
     // 断开时把按键重复计数一起清掉，下次连接不会从第 3 次重复开始
     input_->ResetKeys();
     update();

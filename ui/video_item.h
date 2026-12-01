@@ -88,7 +88,8 @@ public:
     // 视频线程调：把最新一帧放进来（引用计数，不拷像素），旧的直接丢掉
     void Present(const qsc::stream::Frame &frame);
 
-    void Clear();                                                                               // 断开连接时调：把还没渲染的帧丢掉
+    void Clear();                                                                               // 断开连接时调：清队列 + 让渲染线程丢掉手里那帧
+    bool TakeDropHeldFrame() { return drop_held_frame_.exchange(false); }                        // 渲染线程问：要不要把手里的帧放掉
 
     // 渲染线程 synchronize() 里调：取走最新一帧，没有就返回无效帧
     qsc::stream::Frame TakePendingFrame(FrameTracePtr *trace_out, qint64 *arrive_us_out);
@@ -167,6 +168,7 @@ private:
     // 单生产者（视频线程）单消费者（渲染线程）无锁队列：容量 32，可用 31 格，够配置上限 30
     qsc::base::SpscQueue<PendingFrame, 32> pending_;
     std::atomic<int> pending_max_{2};                                                           // 队列上限帧数，0 = 只留最新一帧
+    std::atomic<bool> drop_held_frame_{false};                                                  // 断开时置位：渲染线程下一次 synchronize 把 native_frame_ 放掉
     std::size_t pending_peak_ = 0;                                                              // 这一秒队列水位峰值，探针用
     // 帧尺寸拆成两个原子量：最后那层锁就是为了它，宽高分开读最多让宽高比错一帧，无害
     std::atomic<int> frame_w_{0};                                                               // 最近一帧宽

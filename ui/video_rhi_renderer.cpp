@@ -241,6 +241,13 @@ void VideoRhiRenderer::synchronize(QQuickRhiItem *item)
         return;
     }
 
+    // 断开连接时画布会请求清场：先把手里这帧放掉，别让解码器先走一步（那会 use-after-free）
+    if (item_->TakeDropHeldFrame())
+    {
+        native_frame_ = qsc::stream::Frame();
+        has_frame_ = false;
+    }
+
     item_->BeginSyncPass();
     const qint64 pass_start_us = item_->SyncStartUs();
     item_->SetPassArriveUs(0);

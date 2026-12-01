@@ -1,6 +1,9 @@
 #include "stream/h264_decoder.h"
 #include "base/log.h"
 
+#include <QElapsedTimer>
+#include <QThread>
+
 #include <QDebug>
 #include <QMutex>
 #include <QMutexLocker>
@@ -198,6 +201,20 @@ bool H264Decoder::OpenHardware(QString *error)
 // 关掉解码器并释放所有缓冲
 void H264Decoder::Close()
 {
+    // 先把还活着的硬件帧等掉，再放设备。顺序反了就是 use-after-free：
+    // Frame 的 deleter 会 av_frame_free 一个引用着 hw_frames_ctx 的 AVFrame，
+    // 那个 ctx 里的 D3D12 设备一旦先被释放，free 就会踩到已释放内存（2026-12-01 的崩）
+    QElapsedTimer wait;
+    wait.start();
+    while (live_hw_frames_->load() > 0 && wait.elapsed() < 800)
+    {
+        QThread::msleep(5);
+    }
+    if (live_hw_frames_->load() > 0)
+    {
+        qCWarning(qsc::base::lcStream) << "[decode] 关闭解码器时还有" << live_hw_frames_->load()
+                                            << "帧没释放，等了" << wait.elapsed() << "ms，继续往下走";
+    }
     if (packet_ != nullptr)
     {
         av_packet_free(&packet_);
@@ -317,10 +334,14 @@ bool H264Decoder::WrapHardwareFrame(AVFrame *hardware_frame, Frame &frame, QStri
         *error = QStringLiteral("引用 d3d12va 帧失败");
         return false;
     }
-    std::shared_ptr<const void> owner(keep, [](const void *raw)
+    // 计数器共享出去：帧析构时减一，Close() 靠它判断"设备还有没有人用"
+    live_hw_frames_->fetch_add(1);
+    const auto live = live_hw_frames_;
+    std::shared_ptr<const void> owner(keep, [live](const void *raw)
     {
         AVFrame *frame_to_free = const_cast<AVFrame *>(static_cast<const AVFrame *>(raw));
         av_frame_free(&frame_to_free);
+        live->fetch_sub(1);
     });
 
     NativeTexture texture;

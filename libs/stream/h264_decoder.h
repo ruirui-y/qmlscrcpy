@@ -49,6 +49,8 @@ private:
     AVCodecContext *context_ = nullptr;                                                         // 解码器上下文，Close 后置空
     AVPacket *packet_ = nullptr;                                                                // 复用一个包，避免每帧都分配
     AVBufferRef *hw_device_ = nullptr;                                                          // 硬解设备引用，软解时为 nullptr
+    // 还活着几帧硬件帧：Frame 的 deleter 减一，Close() 靠它等干净再放设备
+    std::shared_ptr<std::atomic<int>> live_hw_frames_ = std::make_shared<std::atomic<int>>(0);
     bool hardware_allowed_ = true;                                                              // 配置开关，false 时直接走软解
     bool hardware_ = false;                                                                     // 下面 Push 的分支要看它
     void *external_device_ = nullptr;                                                           // 画布给的 ID3D12Device，不持有引用

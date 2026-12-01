@@ -851,6 +851,9 @@ void DeviceController::TearDown()
     }
     if (video_ != nullptr && video_->Surface() != nullptr)
     {
+        // 顺序：停读线程（上面）→ 清掉画布手里的帧 → 最后才释放解码器设备。
+        // 少了这一步，队列里/渲染线程手里的硬件帧会在设备释放之后才析构，踩 use-after-free
+        video_->Surface()->Clear();
         video_->Surface()->CloseDecoder();
     }
     if (session_)
