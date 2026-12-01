@@ -168,12 +168,98 @@ Type SettingsWindow unavailable → 整个界面加载失败
 
 **好处**：组件的依赖从"整个父窗口"缩小成"一个属性和两三个信号"，测试和复用都容易了。
 
+### 3.7 第三步：拆设置窗（1171 → 192 行）
+
+设置窗按「三段 + 共用标题」拆：
+
+| 新文件 | 行数 | 内容 |
+|---|---|---|
+| `components/SectionTitle.qml` | 8 | 分组标题（原内联 component） |
+| `settings/QualitySection.qml` | 372 | 帧率 / 码率 / 分辨率 / 队列 / 解码 / 音频 |
+| `settings/ShortcutSection.qml` | 125 | 五行按键 + 保存按钮（内联 ShortcutRow 一起搬） |
+| `settings/OtherSection.qml` | 98 | 命令行开关 + 恢复默认 + 说明 |
+
+**关键一步是把状态一起搬走。** 码率那套（`appliedMbps` / `selectedMbps` / `bitrateValues` /
+`bitrateIndex()`）原在窗口根部，`onVisibleChanged` 里直接改 `bitrateBox.currentIndex`。
+搬进组件后根部只剩：
+
+```qml
+onVisibleChanged:
+{
+    if (visible)
+    {
+        qualitySection.refresh()
+    }
+}
+```
+
+**耦合从"一堆属性 + 一个子对象 id"降到"一个方法"。**
+
+### 3.8 第四步：拆主窗（813 → 569 行）
+
+| 新文件 | 行数 | 内容 |
+|---|---|---|
+| `components/ActionButton.qml` | 47 | 操作按钮（原内联 component） |
+| `main/DeviceRow.qml` | 195 | 串号输入 + 设备菜单 + 刷新/连接/断开，连下拉 Popup 一起搬 |
+
+设备下拉的 Popup 原来在窗口顶层，靠 `serialField` 定位；搬进 `DeviceRow` 后两者在同一文件，
+定位改成相对 `Window.window.contentItem`。
+
+### 3.9 拆完之后的账
+
+| 窗口 | 改前 | 改后 |
+|---|---|---|
+| `VideoWindow.qml` | 1328 | **597** |
+| `SettingsWindow.qml` | 1171 | **192** |
+| `MainWindow.qml` | 813 | **569** |
+| 三个窗口合计 | 3312 | **1358** |
+| 组件（13 个） | 0 | 1761 |
+| QML 总计 | 3324 | 3119 |
+
+**总行数少了 205 行**（重复样式收拢的收益），但更重要的是：**单个文件最大 597 行，没有超过 600 的**。
+
+### 3.10 拆组件时才暴露的两类问题
+
+**第一类：import 缺什么补什么。** 从主文件搬出去的组件不知道主文件 import 过什么：
+
+| 报错 | 缺什么 |
+|---|---|
+| `"components": no such directory` | 子目录要 `import "../components"` |
+| `Label is not a type` | 缺 `import QtQuick.Controls` |
+| `Non-existent attached object` | 缺 `import QtQuick.Layouts` |
+
+**第二类：信号处理器里的隐式参数。** 原来写在窗口里的处理器可以直接用注入的 `mouse`：
+
+```qml
+onPressed:
+{
+    pressWindow = Qt.point(videoWindow.x, videoWindow.y)      // 靠注入的 mouse.x
+}
+```
+
+搬进组件后 Qt 6 报：
+
+```
+Parameter "mouse" is not declared. Injection of parameters into signal handlers is deprecated.
+```
+
+改成显式参数就好：
+
+```qml
+onPressed: (mouse) =>
+{
+    pressWindow = Qt.point(Window.window.x, Window.window.y)
+}
+```
+
 ## 四、留的坑
 
 - `ThemedComboBox` 内部写死了 `Layout.preferredHeight: 28` 和 `font.pixelSize: 12`，
   将来某处要不同高度就得给它加属性，不能就地改（改一处等于改全部）
-- 第三步（SettingsWindow 分三段）和第四步（MainWindow 设备行）还没做，计划见本文第二节
-- VideoWindow 里还留着：几何记忆、两个缩放把手、文件拖放区、悬停提示条、槽函数（约 600 行），
-  这些要么和窗口强绑定、要么依赖窗口函数，价值不如前面几块大
+- VideoWindow 里还留着：几何记忆、两个缩放把手、文件拖放区、悬停提示条、槽函数（约 600 行）。
+  这些要么和窗口强绑定（改 x/y、改宽高），要么依赖窗口自己的函数，拆出去反而要来回传参，**故意不拆**
+- MainWindow 里还留着标题栏（自己画的无边框拖动条）和更新面板 Popup，同理：都直接用窗口几何
+- `components/` 与 `video/`、`settings/`、`main/` 之间目前没有反向依赖，但子目录引用 `components` 必须写
+  `import "../components"`，新增子目录时别忘
 - 目录只有 `components/` 一层；等拆到 `video/`、`settings/` 时，子目录之间互相引用要写
   `import "../components"`，这点容易漏
