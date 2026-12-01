@@ -240,7 +240,7 @@ void H264Decoder::Close()
     }
     hardware_ = false;
 
-probe_ = VideoDecodeProbe();                                                                    // 重连后从零开始算
+    probe_ = VideoDecodeProbe();                                                                    // 重连后从零开始算
 }
 
 // 送一个包进去，把解出来的帧追加到 frames（解码链路的总入口）

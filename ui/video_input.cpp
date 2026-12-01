@@ -522,7 +522,7 @@ void VideoInput::BeginKeyRecord(int index)
         return;
     }
     record_index_ = index;
-    owner_->TakeFocus();                                                                          // 叠加层不拿焦点，不抢就收不到按键
+    owner_->TakeFocus();                                                                        // 叠加层不拿焦点，不抢就收不到按键
     qInfo() << "[keymap] record start index" << index;
     emit SigRecordingChanged();
 }

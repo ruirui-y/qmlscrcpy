@@ -13,7 +13,7 @@ namespace qsc::ui
 class AvSyncProbe
 {
 public:
-    AvSyncProbe();                                                                               // 读环境变量决定是否启用
+    AvSyncProbe();                                                                              // 读环境变量决定是否启用
 
     bool Enabled() const { return enabled_; }
 
@@ -22,14 +22,14 @@ public:
 
 private:
     bool enabled_ = false;
-    bool first_logged_ = false;                                                                   // 首帧打一行原始值，排查哪一侧没时间戳
-    QElapsedTimer window_;                                                                       // 满一秒结算一次
+    bool first_logged_ = false;                                                                 // 首帧打一行原始值，排查哪一侧没时间戳
+    QElapsedTimer window_;                                                                      // 满一秒结算一次
 
-    int samples_ = 0;                                                                            // 这一秒参与统计的帧数
-    int within_40_ = 0;                                                                          // |Δ| < 40ms
-    int within_100_ = 0;                                                                         // 40~100ms
-    int over_100_ = 0;                                                                           // > 100ms
-    qint64 sum_us_ = 0;                                                                          // 带符号累加，算平均偏差（正 = 画面跑在声音前面）
+    int samples_ = 0;                                                                           // 这一秒参与统计的帧数
+    int within_40_ = 0;                                                                         // |Δ| < 40ms
+    int within_100_ = 0;                                                                        // 40~100ms
+    int over_100_ = 0;                                                                          // > 100ms
+    qint64 sum_us_ = 0;                                                                         // 带符号累加，算平均偏差（正 = 画面跑在声音前面）
 };
 
 } // namespace qsc::ui

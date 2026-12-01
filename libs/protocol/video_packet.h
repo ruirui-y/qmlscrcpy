@@ -35,7 +35,7 @@ struct VideoPacketHeader
     bool IsKeyFrame() const { return (pts_flags_ & kKeyFrameFlag) != 0; }
     qint64 PtsUs() const { return static_cast<qint64>(pts_flags_ & kPtsMask); }
 
-    int SessionWidth() const { return static_cast<int>(pts_flags_ & 0xFFFFFFFFULL); }            // 只有 SESSION 包有意义
+    int SessionWidth() const { return static_cast<int>(pts_flags_ & 0xFFFFFFFFULL); }           // 只有 SESSION 包有意义
     int SessionHeight() const { return static_cast<int>(size_); }
 
     // 从缓冲区头部解一个头；不足 12 字节返回 false（数据还没收全）

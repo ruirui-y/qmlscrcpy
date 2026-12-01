@@ -81,7 +81,7 @@ private:
     void SyncMapper();                                                                          // 把画布尺寸、帧尺寸、缩放模式同步给坐标换算器
     void EmitControlMessage(const QByteArray &message);                                         // 空消息直接丢
 
-    VideoItem *owner_ = nullptr;                                                               // 画布：取尺寸、发起重绘
+    VideoItem *owner_ = nullptr;                                                                // 画布：取尺寸、发起重绘
 
     qsc::input::CoordinateMapper mapper_;                                                       // 窗口坐标 → 视频帧坐标
     qsc::input::TouchController touch_{&mapper_};                                               // 鼠标 → 触摸/滚轮消息

@@ -24,12 +24,12 @@ class AudioReader : public QThread
 public:
     AudioReader(QTcpSocket *socket, const QString &codec_id, QObject *parent = nullptr);
 
-    void Stop();                                                                                    // 置停止标志，最多等 1 秒
+    void Stop();                                                                                // 置停止标志，最多等 1 秒
 
-    qint64 PlayingPtsUs() const { return output_.PlayingPtsUs(); }                                   // 声卡正在播的时间戳，同步用
+    qint64 PlayingPtsUs() const { return output_.PlayingPtsUs(); }                              // 声卡正在播的时间戳，同步用
 
 signals:
-    void SigFailed(QString reason);                                                                 // 读、解析或解码出错
+    void SigFailed(QString reason);                                                             // 读、解析或解码出错
 
 protected:
     void run() override;
@@ -38,10 +38,10 @@ private:
     // 把 buffer 补到 want 字节；false 表示已停止或连接断开
     bool FillBuffer(QByteArray &buffer, int want, QString *reason);
 
-    QTcpSocket *socket_;                                                                            // 已建好连接的音频 socket，本对象只读
-    QString codec_id_;                                                                              // 编码器 FourCC，例如 "opus"
+    QTcpSocket *socket_;                                                                        // 已建好连接的音频 socket，本对象只读
+    QString codec_id_;                                                                          // 编码器 FourCC，例如 "opus"
     std::atomic<bool> stop_{false};
-    AudioOutput output_;                                                                             // 声卡输出，Start 在 run() 里做
+    AudioOutput output_;                                                                        // 声卡输出，Start 在 run() 里做
 };
 
 } // namespace qsc::stream

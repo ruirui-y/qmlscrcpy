@@ -53,12 +53,12 @@ bool Compile(const char *entry, const char *target, ComPtr<ID3DBlob> &blob, QStr
 {
     ComPtr<ID3DBlob> errors;
     const HRESULT ret = D3DCompile(kShaderSource, sizeof(kShaderSource) - 1, nullptr, nullptr, nullptr,
-                                   entry,                                                                  // 入口函数
-                                   target,                                                                 // 目标档次
-                                   D3DCOMPILE_OPTIMIZATION_LEVEL3,                                         // 优化
-                                   0,                                                                      // 没有额外标志
-                                   blob.GetAddressOf(),                                                    // 出：字节码
-                                   errors.GetAddressOf());                                                  // 出：错误信息
+                                   entry,                                                       // 入口函数
+                                   target,                                                      // 目标档次
+                                   D3DCOMPILE_OPTIMIZATION_LEVEL3,                              // 优化
+                                   0,                                                           // 没有额外标志
+                                   blob.GetAddressOf(),                                         // 出：字节码
+                                   errors.GetAddressOf());                                      // 出：错误信息
     if (FAILED(ret))
     {
         const char *text = errors != nullptr ? static_cast<const char *>(errors->GetBufferPointer()) : "无详细信息";
@@ -134,7 +134,7 @@ bool D3d12Nv12Convert::PrepareQueue(QString *error)
     D3D12_DESCRIPTOR_HEAP_DESC heap_desc = {};
     heap_desc.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
     heap_desc.NumDescriptors = kSrvCount;
-    heap_desc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;                                 // 要给着色器用
+    heap_desc.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;                                // 要给着色器用
     if (FAILED(d.device->CreateDescriptorHeap(&heap_desc, IID_PPV_ARGS(d.heap.ReleaseAndGetAddressOf()))))
     {
         *error = QStringLiteral("建转色描述符堆失败");
@@ -386,7 +386,7 @@ bool D3d12Nv12Convert::Convert(void *nv12, int subresource, void *decode_fence, 
     barriers[1].Type = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
     barriers[1].Transition.pResource = output.Get();
     barriers[1].Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
-    barriers[1].Transition.StateBefore = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;              // RHI 平时就放在这个状态
+    barriers[1].Transition.StateBefore = D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;            // RHI 平时就放在这个状态
     barriers[1].Transition.StateAfter = D3D12_RESOURCE_STATE_RENDER_TARGET;
     d.list->ResourceBarrier(2, barriers);
 

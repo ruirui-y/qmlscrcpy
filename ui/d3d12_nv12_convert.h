@@ -28,8 +28,8 @@ public:
 
     bool Ready() const { return device_ != nullptr && pipeline_ != nullptr; }
 
-    qint64 LastRecordUs() const { return last_record_us_; }                                          // 录命令 + 提交花的时间
-    qint64 LastWaitUs() const { return last_wait_us_; }                                              // CPU 等围栏花的时间
+    qint64 LastRecordUs() const { return last_record_us_; }                                     // 录命令 + 提交花的时间
+    qint64 LastWaitUs() const { return last_wait_us_; }                                         // CPU 等围栏花的时间
 
 private:
     bool EnsurePipeline(QString *error);

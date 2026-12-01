@@ -37,7 +37,7 @@ void AvSyncProbe::OnFramePresented(qint64 video_pts_us, qint64 audio_pts_us)
         window_.start();
     }
 
-    const qint64 delta_us = video_pts_us - audio_pts_us;                                         // 正数 = 画面比声音早
+    const qint64 delta_us = video_pts_us - audio_pts_us;                                        // 正数 = 画面比声音早
     ++samples_;
     sum_us_ += delta_us;
     const qint64 abs_us = qAbs(delta_us);

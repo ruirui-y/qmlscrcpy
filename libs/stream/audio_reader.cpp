@@ -55,7 +55,7 @@ void AudioReader::run()
     AudioDecodeProbe probe;
     QByteArray buffer;
 
-QElapsedTimer clock;                                                                            // 只给探针计时用，不影响主流程
+    QElapsedTimer clock;                                                                        // 只给探针计时用，不影响主流程
     clock.start();
 
     while (!stop_.load())

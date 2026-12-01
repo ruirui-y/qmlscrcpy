@@ -44,7 +44,7 @@ struct AudioOutput::Impl
 
     // 无锁双端：生产端只写、消费端只读，样本按帧连续存放（交错）
     qsc::base::SpscRingBuffer<float, kRingFloats> ring;
-    std::atomic<qint64> playing_pts_us{0};                                                       // 最近一次消费到的时间戳
+    std::atomic<qint64> playing_pts_us{0};                                                      // 最近一次消费到的时间戳
 
     // 包边界：每写进一包记一条，消费端按帧数扣，用来算"现在播到哪个时间戳"。
     // 也是单生产单消费，用同一个无锁队列；容量 256 包 ≈ 5 秒，够用
@@ -190,7 +190,7 @@ private:
     IAudioRenderClient *render_ = nullptr;
     HANDLE event_ = nullptr;
     AudioOutput::Impl *impl_ = nullptr;
-    AudioOutput::Impl::PacketMark front_mark_;                                                               // 半包剩下的部分（消费端私有）
+    AudioOutput::Impl::PacketMark front_mark_;                                                  // 半包剩下的部分（消费端私有）
     bool has_front_mark_ = false;
 };
 

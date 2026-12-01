@@ -416,10 +416,11 @@ void VideoController::OpenUploadDir()
 
     // 各家文件管理的主界面，按机型依次试；第一个能拉起来的就用它
     static const QStringList kFileManagers{
-        QStringLiteral("com.coloros.filemanager/com.oplus.filemanager.main.ui.MainActivity"),    // OPPO / realme / OnePlus
-        QStringLiteral("com.android.fileexplorer/.FileExplorerTabActivity"),                     // 小米
-        QStringLiteral("com.huawei.hidisk/.filemanager.FileManager"),                            // 华为 / 荣耀
-        QStringLiteral("com.sec.android.app.myfiles/.common.MainActivity"),                      // 三星
+        // OPPO / realme / OnePlus
+        QStringLiteral("com.coloros.filemanager/com.oplus.filemanager.main.ui.MainActivity"),
+        QStringLiteral("com.android.fileexplorer/.FileExplorerTabActivity"),                    // 小米
+        QStringLiteral("com.huawei.hidisk/.filemanager.FileManager"),                           // 华为 / 荣耀
+        QStringLiteral("com.sec.android.app.myfiles/.common.MainActivity"),                     // 三星
     };
     for (const QString &component : kFileManagers)
     {

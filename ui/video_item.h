@@ -88,11 +88,11 @@ public:
     void Present(const qsc::stream::Frame &frame);
 
     void Clear();                                                                               // 断开连接时调：清队列 + 让渲染线程丢掉手里那帧
-    bool TakeDropHeldFrame() { return drop_held_frame_.exchange(false); }                        // 渲染线程问：要不要把手里的帧放掉
+    bool TakeDropHeldFrame() { return drop_held_frame_.exchange(false); }                       // 渲染线程问：要不要把手里的帧放掉
 
     // 渲染线程 synchronize() 里调：取走最新一帧，没有就返回无效帧
     qsc::stream::Frame TakePendingFrame(FrameTracePtr *trace_out, qint64 *arrive_us_out);
-    void BeginSyncPass() { probe_->BeginSyncPass(); }                                                // 一轮 synchronize 开始
+    void BeginSyncPass() { probe_->BeginSyncPass(); }                                           // 一轮 synchronize 开始
     qint64 SyncStartUs() const { return probe_->SyncStartUs(); }
     void EndSyncPass(qint64 sync_start_us, qint64 arrive_us, const FrameTracePtr &trace) { probe_->EndSyncPass(sync_start_us, arrive_us, trace); }
     void MarkRenderEnd(qint64 draw_start_us, const FrameTracePtr &trace) { probe_->OnRenderEnd(draw_start_us, trace); }
@@ -101,14 +101,15 @@ public:
     void SetPendingMax(int frames) { pending_max_.store(qBound(0, frames, kQueueMaxLimit)); }
     int PendingMax() const { return pending_max_.load(); }
     void MarkTaken() { probe_->MarkTaken(); }
-    void NotifyClick(const QPointF &item_pos, const QPoint &device_pos);                          // 按下时通知界面画标记（顺带记日志）
+    void NotifyClick(const QPointF &item_pos, const QPoint &device_pos);                        // 按下时通知界面画标记（顺带记日志）
     // 渲染 pass 去向：这四种计数是用来区分"画完没交换"和"提前 return"的
     void MarkRenderPass() { probe_->MarkRenderPass(); }
     void MarkDrawn() { probe_->MarkDrawn(); }
     void MarkPipelineFail() { probe_->MarkPipelineFail(); }
     void MarkConvertFail() { probe_->MarkConvertFail(); }
-    void MarkNoFramePass() { probe_->MarkNoFramePass(); }                                                   // 取走一帧：取走≠上屏
-    void RecordConvert(qint64 record_us, qint64 wait_us) { probe_->RecordConvert(record_us, wait_us); } // 转色耗时交给探针统计
+    void MarkNoFramePass() { probe_->MarkNoFramePass(); }                                       // 取走一帧：取走≠上屏
+    // 转色耗时交给探针统计
+    void RecordConvert(qint64 record_us, qint64 wait_us) { probe_->RecordConvert(record_us, wait_us); }
     // 音频时钟：返回"声卡此刻正在播的 PTS"，没开音频时返回 0（同步探针会跳过）
     void SetAudioClockGetter(std::function<qint64()> getter) { audio_clock_ = std::move(getter); }
     void RecordSync(qint64 video_pts_us) { if (audio_clock_) { sync_probe_->OnFramePresented(video_pts_us, audio_clock_()); } }
@@ -118,10 +119,10 @@ public:
 
     // 渲染线程调：把 Qt RHI 的 D3D12 设备交过来（内部 AddRef，画布持有一份）
     void ProvideDevice(void *device);
-    void *D3dDevice() const;                                                                     // 渲染线程与解码线程共用：没就绪返回空
+    void *D3dDevice() const;                                                                    // 渲染线程与解码线程共用：没就绪返回空
 
     // 解码器归画布：一个窗口一条视频管线，窗口没了解码器才没
-    qsc::stream::H264Decoder *Decoder(bool hardware, int soft_threads);                          // 懒创建，参数由控制器传，不负责 Open
+    qsc::stream::H264Decoder *Decoder(bool hardware, int soft_threads);                         // 懒创建，参数由控制器传，不负责 Open
     void CloseDecoder();                                                                        // 断开连接时关掉，画布还在
 
 signals:
@@ -172,15 +173,15 @@ private:
     std::atomic<int> frame_h_{0};                                                               // 最近一帧高
     QSize notified_size_;                                                                       // 已经通知给 QML 的尺寸
     std::atomic<bool> keep_aspect_{false};                                                      // true 保持宽高比居中，false 拉满
-    FrameProbe *probe_ = nullptr;                                                                // 埋点：帧序号、分档、每秒统计
-    qsc::ui::AvSyncProbe *sync_probe_ = nullptr;                                                          // 埋点：音视频偏差（只测不改行为）
-    std::function<qint64()> audio_clock_;                                                        // 取"声卡正在播的 PTS"，没开音频时为空
-    VideoInput *input_ = nullptr;                                                                // 输入：鼠标/键盘/键位映射/连点
+    FrameProbe *probe_ = nullptr;                                                               // 埋点：帧序号、分档、每秒统计
+    qsc::ui::AvSyncProbe *sync_probe_ = nullptr;                                                // 埋点：音视频偏差（只测不改行为）
+    std::function<qint64()> audio_clock_;                                                       // 取"声卡正在播的 PTS"，没开音频时为空
+    VideoInput *input_ = nullptr;                                                               // 输入：鼠标/键盘/键位映射/连点
 
-    std::unique_ptr<qsc::stream::H264Decoder> decoder_;                                          // 本窗口的解码器
+    std::unique_ptr<qsc::stream::H264Decoder> decoder_;                                         // 本窗口的解码器
 
-    mutable QMutex device_mutex_;                                                                // d3d_device_ 跨线程读写
-    void *d3d_device_ = nullptr;                                                                 // Qt RHI 的 D3D12 设备，我们自己持有一份引用
+    mutable QMutex device_mutex_;                                                               // d3d_device_ 跨线程读写
+    void *d3d_device_ = nullptr;                                                                // Qt RHI 的 D3D12 设备，我们自己持有一份引用
 
     bool swap_hooked_ = false;                                                                  // frameSwapped 只接一次
     QTimer *fps_timer_ = nullptr;                                                               // 每秒结算统计

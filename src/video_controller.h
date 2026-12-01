@@ -18,12 +18,12 @@ class VideoController : public QObject
     Q_PROPERTY(QString wheelMode READ WheelMode NOTIFY SigWheelModeChanged)
     Q_PROPERTY(int dragPixels READ DragPixels NOTIFY SigDragPixelsChanged)
     Q_PROPERTY(double dragScale READ DragScale NOTIFY SigDragScaleChanged)
-    Q_PROPERTY(QString pinchModifier READ PinchModifier NOTIFY SigPinchModifierChanged)          // 捏合修饰键
+    Q_PROPERTY(QString pinchModifier READ PinchModifier NOTIFY SigPinchModifierChanged)         // 捏合修饰键
     Q_PROPERTY(bool pinching READ Pinching NOTIFY SigPinchingChanged)                           // 现在是否两指按着
     Q_PROPERTY(int mapMode READ MapMode NOTIFY SigMapModeChanged)                               // 键位映射：0 关 / 1 玩 / 2 编辑
     Q_PROPERTY(QVariantList keyMapItems READ KeyMapItems NOTIFY SigKeyMapChanged)               // 当前设备的键位列表
     Q_PROPERTY(bool recording READ Recording NOTIFY SigRecordingChanged)                        // 是否正在录键
-    Q_PROPERTY(int clickerInterval READ ClickerInterval NOTIFY SigClickerChanged)                // 连点间隔，0 = 关闭
+    Q_PROPERTY(int clickerInterval READ ClickerInterval NOTIFY SigClickerChanged)               // 连点间隔，0 = 关闭
 
 public:
     explicit VideoController(ControlWriter *writer, QObject *parent = nullptr);
@@ -46,13 +46,13 @@ public:
     Q_INVOKABLE void AdjustDragScale(int delta);                                                // 拖拽倍率加减（delta 以 0.1 为单位）
     Q_INVOKABLE void CyclePinchModifier();                                                      // 捏合修饰键：Ctrl → Alt → Shift → Ctrl+Alt → 关
     Q_INVOKABLE void CycleMapMode();                                                            // 映射模式循环：关 → 玩 → 编辑
-    Q_INVOKABLE void LoadKeyMapFor(const QString &serial);                                       // 连上设备时按串号读键位文件
+    Q_INVOKABLE void LoadKeyMapFor(const QString &serial);                                      // 连上设备时按串号读键位文件
     Q_INVOKABLE int AddKeyMapItem(int type, const QString &key, double x, double y, const QString &label);
     Q_INVOKABLE void MoveKeyMapItem(int index, double x, double y);
     Q_INVOKABLE void RemoveKeyMapItem(int index);
     Q_INVOKABLE void SetSteerKeys(int index, const QString &up, const QString &down, const QString &left, const QString &right);
-    Q_INVOKABLE void BeginKeyRecord(int index);                                                  // 点圆点后录下一个按键
-    Q_INVOKABLE void BindRecordedKey(int qt_key);                                                // QML 收到按键后完成绑定
+    Q_INVOKABLE void BeginKeyRecord(int index);                                                 // 点圆点后录下一个按键
+    Q_INVOKABLE void BindRecordedKey(int qt_key);                                               // QML 收到按键后完成绑定
     Q_INVOKABLE void CycleClicker();                                                            // 连点：关 → 50 → 100 → 200 → 关
 
     Q_INVOKABLE void SendBack();                                                                // 返回上一级（顺便能点亮屏幕）

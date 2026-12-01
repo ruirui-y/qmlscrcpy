@@ -21,7 +21,7 @@ SemVer Parse(const QString &text)
     const QStringList parts = core.split(QLatin1Char('.'));
     if (parts.isEmpty() || parts.size() > 3)
     {
-        return version;                                                                          // 段数不对，当 0.0.0
+        return version;                                                                         // 段数不对，当 0.0.0
     }
 
     bool ok = true;

@@ -15,7 +15,7 @@ class WifiStatus : public QObject
 {
     Q_OBJECT
 
-    Q_PROPERTY(bool available READ Available NOTIFY SigChanged)                                  // 当前是不是无线连接且拿到了数据
+    Q_PROPERTY(bool available READ Available NOTIFY SigChanged)                                 // 当前是不是无线连接且拿到了数据
     Q_PROPERTY(QString summary READ Summary NOTIFY SigChanged)                                  // 一行：WiFi 5G -46 dBm · 1921 Mbps · 重传 1.2%
     Q_PROPERTY(QString detail READ Detail NOTIFY SigChanged)                                    // 悬停详情：SSID / BSSID / 标准 / Tx Rx / 丢包
     Q_PROPERTY(int level READ Level NOTIFY SigChanged)                                          // 0 好 / 1 一般 / 2 差 / 3 很差

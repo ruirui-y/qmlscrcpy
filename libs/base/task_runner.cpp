@@ -78,7 +78,7 @@ void TaskRunner::Shutdown()
         return;
     }
 
-    closing_.store(true);                                                                        // 之后 Post 一律丢弃
+    closing_.store(true);                                                                       // 之后 Post 一律丢弃
 
     // quit 让事件循环跑完队列里剩下的任务后退出
     thread_->quit();
@@ -100,7 +100,7 @@ void TaskRunner::Shutdown()
         }
     }
 
-    delete worker_;                                                                              // 线程已停，可以在这里删
+    delete worker_;                                                                             // 线程已停，可以在这里删
     worker_ = nullptr;
 
     delete thread_;

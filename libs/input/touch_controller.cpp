@@ -16,8 +16,8 @@ constexpr quint8 kActionMove = 2;                                               
 constexpr quint8 kActionPointerDown = 5;                                                        // ACTION_POINTER_DOWN，第二根手指按下
 constexpr quint8 kActionPointerUp = 6;                                                          // ACTION_POINTER_UP，还有手指按着时抬起
 constexpr quint64 kMousePointerId = 0xFFFFFFFFFFFFFFFFULL;                                      // 鼠标固定用这个 id，多指才换
-constexpr quint64 kPinchPointerA = 1;                                                            // 捏合第一根手指
-constexpr quint64 kPinchPointerB = 2;                                                            // 捏合第二根手指
+constexpr quint64 kPinchPointerA = 1;                                                           // 捏合第一根手指
+constexpr quint64 kPinchPointerB = 2;                                                           // 捏合第二根手指
 constexpr quint32 kButtonPrimary = 1;                                                           // 安卓 MOUSE_BUTTON_PRIMARY
 
 // 协议层把归一化值除以 16 转定点，所以这里一格滚轮按 16 个单位送
@@ -207,7 +207,7 @@ QVector<QByteArray> TouchController::PinchBegin(const QPointF &center, int radiu
     const QPoint left = ClampFrame(mapped.x() - radius, mapped.y());
     const QPoint right = ClampFrame(mapped.x() + radius, mapped.y());
     messages.append(MakeTouchAt(kPinchPointerA, kActionDown, left));
-    messages.append(MakeTouchAt(kPinchPointerB, kActionPointerDown, right));                       // 第二根手指必须用 POINTER_DOWN，否则会被当成新手势
+    messages.append(MakeTouchAt(kPinchPointerB, kActionPointerDown, right));                    // 第二根手指必须用 POINTER_DOWN，否则会被当成新手势
     return messages;
 }
 
@@ -252,7 +252,7 @@ QVector<QByteArray> TouchController::PinchEnd(const QPointF &center, int radius)
 
     const QPoint left = ClampFrame(mapped.x() - radius, mapped.y());
     const QPoint right = ClampFrame(mapped.x() + radius, mapped.y());
-    messages.append(MakeTouchAt(kPinchPointerB, kActionPointerUp, right));                         // 先抬第二根，用 POINTER_UP
+    messages.append(MakeTouchAt(kPinchPointerB, kActionPointerUp, right));                      // 先抬第二根，用 POINTER_UP
     messages.append(MakeTouchAt(kPinchPointerA, kActionUp, left));
     return messages;
 }

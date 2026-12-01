@@ -41,12 +41,17 @@ class DeviceController : public QObject, public ControlWriter
     Q_PROPERTY(int videoBitRate READ VideoBitRate NOTIFY SigVideoSettingsChanged)
     Q_PROPERTY(int videoMaxFps READ VideoMaxFps NOTIFY SigVideoSettingsChanged)
     Q_PROPERTY(QString videoProfile READ VideoProfile NOTIFY SigVideoSettingsChanged)
-    Q_PROPERTY(int videoMaxSize READ VideoMaxSize WRITE SetVideoMaxSize NOTIFY SigVideoSettingsChanged)  // 长边上限，0 = 原生
-    Q_PROPERTY(int queueDepth READ QueueDepth WRITE SetQueueDepth NOTIFY SigQueueDepthChanged)             // 待上屏队列深度，0 = 只留最新一帧
-    Q_PROPERTY(QObject *wifiStatus READ WifiStatusObject CONSTANT)                                   // WiFi 健康状态，只有无线连接时 available 为 true
-    Q_PROPERTY(bool audioEnabled READ AudioEnabled WRITE SetAudioEnabled NOTIFY SigAudioEnabledChanged)           // 是否转发设备声音
-    Q_PROPERTY(bool decodeHardware READ DecodeHardware WRITE SetDecodeHardware NOTIFY SigDecodeSettingsChanged)  // 硬解/软解
-    Q_PROPERTY(int decodeThreads READ DecodeThreads WRITE SetDecodeThreads NOTIFY SigDecodeSettingsChanged)         // 软解线程数
+    // 长边上限，0 = 原生
+    Q_PROPERTY(int videoMaxSize READ VideoMaxSize WRITE SetVideoMaxSize NOTIFY SigVideoSettingsChanged)
+    // 待上屏队列深度，0 = 只留最新一帧
+    Q_PROPERTY(int queueDepth READ QueueDepth WRITE SetQueueDepth NOTIFY SigQueueDepthChanged)
+    Q_PROPERTY(QObject *wifiStatus READ WifiStatusObject CONSTANT)                              // WiFi 健康状态，只有无线连接时 available 为 true
+    // 是否转发设备声音
+    Q_PROPERTY(bool audioEnabled READ AudioEnabled WRITE SetAudioEnabled NOTIFY SigAudioEnabledChanged)
+    // 硬解/软解
+    Q_PROPERTY(bool decodeHardware READ DecodeHardware WRITE SetDecodeHardware NOTIFY SigDecodeSettingsChanged)
+    // 软解线程数
+    Q_PROPERTY(int decodeThreads READ DecodeThreads WRITE SetDecodeThreads NOTIFY SigDecodeSettingsChanged)
     Q_PROPERTY(bool connected READ IsConnected NOTIFY SigConnectedChanged)
     Q_PROPERTY(QString bossKey READ BossKey NOTIFY SigBossKeyChanged)
     Q_PROPERTY(QString shortcutBack READ ShortcutBack NOTIFY SigShortcutsChanged)
@@ -155,14 +160,14 @@ private:
     QList<QPointer<QWindow>> hidden_windows_;                                                   // 藏起来的窗口，恢复时逐个 show
     QMetaObject::Connection clipboard_connection_;                                              // 自动同步的剪贴板信号连接
     bool connected_ = false;                                                                    // 会话活着就是 true
-    qsc::app::PlaybackSettings *settings_ = nullptr;                                             // 画质与解码设置（自己 new，父子关系挂着本对象）
-    qsc::app::DeviceScanner *scanner_ = nullptr;                                                 // 设备扫描（自己 new，父子关系挂着本对象）
-    qsc::app::WindowKeeper *keeper_ = nullptr;                                                   // 窗口与热键（自己 new，父子关系挂着本对象）
+    qsc::app::PlaybackSettings *settings_ = nullptr;                                            // 画质与解码设置（自己 new，父子关系挂着本对象）
+    qsc::app::DeviceScanner *scanner_ = nullptr;                                                // 设备扫描（自己 new，父子关系挂着本对象）
+    qsc::app::WindowKeeper *keeper_ = nullptr;                                                  // 窗口与热键（自己 new，父子关系挂着本对象）
     QString video_profile_ = QStringLiteral("wired");                                           // 当前连接方式的画质档位
     qsc::app::WifiStatus wifi_status_;                                                          // 无线时每 3 秒采一次信号/速率/重传
     bool show_console_ = false;                                                                 // 控制台窗口显示状态
 
     std::unique_ptr<qsc::session::ServerSession> session_;                                      // 连接成功后一直持有
     qsc::stream::VideoReader *reader_ = nullptr;                                                // 读线程，连着的时候存在
-    qsc::stream::AudioReader *audio_reader_ = nullptr;                                           // 音频读线程，开音频才有
+    qsc::stream::AudioReader *audio_reader_ = nullptr;                                          // 音频读线程，开音频才有
 };

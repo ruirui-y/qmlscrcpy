@@ -14,7 +14,7 @@ namespace qsc::stream
 class AudioDecodeProbe
 {
 public:
-    AudioDecodeProbe();                                                                          // 读环境变量决定是否启用
+    AudioDecodeProbe();                                                                         // 读环境变量决定是否启用
 
     bool Enabled() const { return enabled_; }
 
@@ -29,19 +29,19 @@ public:
 
 private:
     bool enabled_ = false;
-    QElapsedTimer window_;                                                                       // 满一秒结算一次
+    QElapsedTimer window_;                                                                      // 满一秒结算一次
 
-    int packets_ = 0;                                                                            // 这一秒的累计
+    int packets_ = 0;                                                                           // 这一秒的累计
     qint64 bytes_ = 0;
     qint64 samples_ = 0;
     qint64 read_ns_ = 0;
     qint64 decode_ns_ = 0;
     qint64 first_pts_ = -1;
     qint64 last_pts_ = 0;
-    qint64 last_arrival_us_ = 0;                                                                 // 上一包的到达时刻（窗口内相对时间）
-    qint64 max_gap_us_ = 0;                                                                      // 相邻两包最大间隔
+    qint64 last_arrival_us_ = 0;                                                                // 上一包的到达时刻（窗口内相对时间）
+    qint64 max_gap_us_ = 0;                                                                     // 相邻两包最大间隔
 
-    void Reset();                                                                                // 清零这一秒的累计
+    void Reset();                                                                               // 清零这一秒的累计
 };
 
 } // namespace qsc::stream

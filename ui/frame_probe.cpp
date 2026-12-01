@@ -122,7 +122,7 @@ void FrameProbe::OnVideoPts(qint64 pts_us)
     if (last_pts_us_ > 0)
     {
         const qint64 gap_us = pts_us - last_pts_us_;
-        if (gap_us > 0 && gap_us < 1000000)                                                      // 跳变（重连、清缓存）不算
+        if (gap_us > 0 && gap_us < 1000000)                                                     // 跳变（重连、清缓存）不算
         {
             ++pts_samples_;
             pts_sum_us_ += gap_us;

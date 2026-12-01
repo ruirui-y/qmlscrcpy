@@ -62,9 +62,9 @@ void AudioDecodeProbe::ReportSecond(int underruns, int buffered_ms, qint64 playi
         return;
     }
 
-    const int rate = 48000;                                                                      // Opus 固定 48kHz
+    const int rate = 48000;                                                                     // Opus 固定 48kHz
     const qint64 media_ms = samples_ * 1000 / rate;
-    const qint64 span_ms = first_pts_ < 0 ? 0 : (last_pts_ - first_pts_) / 1000;                 // PTS 单位是微秒
+    const qint64 span_ms = first_pts_ < 0 ? 0 : (last_pts_ - first_pts_) / 1000;                // PTS 单位是微秒
     qCInfo(qsc::base::lcStream).nospace() << "[audio] 1s " << packets_ << " 包 / " << bytes_ << " 字节 / 解出 " << samples_
                       << " 样本（" << media_ms << " ms），PTS 跨度 " << span_ms << " ms，最大到达间隔 "
                       << max_gap_us_ / 1000 << " ms，读 " << read_ns_ / 1000000 << " ms / 解码 "

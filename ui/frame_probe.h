@@ -67,7 +67,7 @@ public:
     qint64 SyncStartUs() const { return sync_start_us_; }
     void SetPassArrive(qint64 arrive_us) { pass_arrive_us_.storeRelaxed(arrive_us); }
     void SetPassSync(qint64 sync_us) { pass_sync_us_.storeRelaxed(sync_us); }
-    void EndSyncPass(qint64 sync_start_us, qint64 arrive_us, const FrameTracePtr &trace);        // 一轮 synchronize 收尾：记到达时刻与耗时
+    void EndSyncPass(qint64 sync_start_us, qint64 arrive_us, const FrameTracePtr &trace);       // 一轮 synchronize 收尾：记到达时刻与耗时
     void OnRenderEnd(qint64 draw_start_us, const FrameTracePtr &trace);
     void OnSwapped();                                                                           // frameSwapped
     void RecordConvert(qint64 record_us, qint64 wait_us);                                       // 转色耗时累计，每 2 秒打一行

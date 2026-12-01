@@ -223,8 +223,8 @@ void VideoItem::Present(const Frame &frame)
         frame_h_.store(frame.Size().height());
     }
     probe_->MarkArrived();
-    probe_->OnQueueDepth(static_cast<int>(pending_.Size()));                                 // 队列水位
-    probe_->OnVideoPts(frame.PtsUs());                                                       // 设备端出帧节奏
+    probe_->OnQueueDepth(static_cast<int>(pending_.Size()));                                    // 队列水位
+    probe_->OnVideoPts(frame.PtsUs());                                                          // 设备端出帧节奏
     if (full)
     {
         probe_->MarkDropped();
@@ -285,7 +285,7 @@ void VideoItem::ProvideDevice(void *device)
 
     if (d3d_device_ != nullptr)
     {
-        reinterpret_cast<IUnknown *>(d3d_device_)->Release();                                    // 换设备了，先放掉旧的
+        reinterpret_cast<IUnknown *>(d3d_device_)->Release();                                   // 换设备了，先放掉旧的
     }
     d3d_device_ = device;
     reinterpret_cast<IUnknown *>(d3d_device_)->AddRef();

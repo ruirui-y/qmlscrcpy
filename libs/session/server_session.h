@@ -38,7 +38,7 @@ public:
     QTcpSocket *TakeVideoSocket();                                                              // 成功后由调用方接管，没人接手时本对象负责关闭
     QTcpSocket *ControlSocket() const;                                                          // 控制 socket，读设备消息用；所有权还是会话的
     QTcpSocket *TakeAudioSocket();                                                              // 音频 socket 交给读线程接管；没开音频时返回空
-    QString AudioCodecId() const { return audio_codec_; }                                        // 音频编码器 FourCC，例如 "opus"
+    QString AudioCodecId() const { return audio_codec_; }                                       // 音频编码器 FourCC，例如 "opus"
     bool SendControl(const QByteArray &message);                                                // 往控制 socket 写一条消息；没连上返回 false
 
 private:
@@ -52,7 +52,7 @@ private:
     bool AcceptForReverse(ConnectResult *result);                                               // reverse 模式：等设备连进来
     bool ConnectForForward(ConnectResult *result);                                              // forward 模式：本机连出去，带重试
     bool ReadInfo(QTcpSocket *socket, ConnectResult *result);                                   // 读 80 字节设备信息
-    bool ReadAudioMeta(QTcpSocket *socket, ConnectResult *result);                               // 读音频 socket 开头的 4 字节编码器 FourCC
+    bool ReadAudioMeta(QTcpSocket *socket, ConnectResult *result);                              // 读音频 socket 开头的 4 字节编码器 FourCC
     void RemoveTunnel();                                                                        // 拆掉隧道映射，留着会挡住下一次连接
     QString ResolveLocalServerPath() const;                                                     // 参数没给 jar 路径时用程序目录下的
     QString SocketName() const;                                                                 // 按 scid 算出设备端的 abstract socket 名

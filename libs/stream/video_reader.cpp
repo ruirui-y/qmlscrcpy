@@ -100,8 +100,8 @@ void VideoReader::run()
     QByteArray buffer;
     // 已经处理到 buffer 的哪个位置；攒够一批才真正挪内存
     int read_pos = 0;
-QVector<Frame> frames;                                                                          // 一次 Push 可能吐出多帧，所以用容器接
-QString error;                                                                                  // 出错原因，往上传给界面
+    QVector<Frame> frames;                                                                      // 一次 Push 可能吐出多帧，所以用容器接
+    QString error;                                                                              // 出错原因，往上传给界面
 
     // 先等画布把 D3D12 设备交出来（RHI 初始化比连接晚，最多等 500ms）；
     // 等不到就交空设备，解码器直接退软解（D3D11 那条路早就删了）

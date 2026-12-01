@@ -191,7 +191,7 @@ bool VideoRhiRenderer::EnsurePipeline(const QSize &size)
         {0, 1, QRhiVertexInputAttribute::Float2, 2 * static_cast<int>(sizeof(float))},
     });
     pipeline_->setVertexInputLayout(layout);
-    pipeline_->setTopology(QRhiGraphicsPipeline::TriangleStrip);                                 // 4 个顶点要按三角带解释，默认 Triangles 只画 1 个
+    pipeline_->setTopology(QRhiGraphicsPipeline::TriangleStrip);                                // 4 个顶点要按三角带解释，默认 Triangles 只画 1 个
     pipeline_->setShaderResourceBindings(bindings_);
     pipeline_->setRenderPassDescriptor(renderTarget()->renderPassDescriptor());
     pipeline_->setSampleCount(renderTarget()->sampleCount());
@@ -260,7 +260,7 @@ void VideoRhiRenderer::synchronize(QQuickRhiItem *item)
     {
         return;
     }
-    item_->MarkTaken();                                                                          // 记一笔"取走"：窗口不可见时这帧画不出来，不能算成丢帧
+    item_->MarkTaken();                                                                         // 记一笔"取走"：窗口不可见时这帧画不出来，不能算成丢帧
 
     // 两条路径对称：硬解只搬结构体（像素留显存），软解逐行搬两个平面
     if (frame.HasNative())

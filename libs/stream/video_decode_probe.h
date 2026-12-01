@@ -12,7 +12,7 @@ namespace qsc::stream
 class VideoDecodeProbe
 {
 public:
-    VideoDecodeProbe();                                                                              // 读环境变量决定是否启用
+    VideoDecodeProbe();                                                                         // 读环境变量决定是否启用
 
     bool Enabled() const { return enabled_; }
 
