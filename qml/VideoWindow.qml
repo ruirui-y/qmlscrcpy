@@ -260,6 +260,82 @@ Window
                     keepAspect: false                                                           // 窗口比例已经跟着帧走了，这里直接拉满
                 }
 
+                // 点击落点标记：按下时在鼠标位置闪一下，旁边显示换算出的设备坐标。
+                // 用途是肉眼核对"我点的位置"和"手机上反应的位置"，长时间使用后如果对不上，一看便知。
+                Item
+                {
+                    id: clickMark
+                    width: 150
+                    height: 52
+                    visible: false
+                    opacity: 1
+                    z: 4
+
+                    function flash(px, py, devX, devY)
+                    {
+                        x = px - 24
+                        y = py - 24
+                        clickLabel.text = devX + "," + devY
+                        visible = true
+                        opacity = 1
+                        clickFade.restart()
+                    }
+
+                    Rectangle
+                    {
+                        width: 48
+                        height: 48
+                        radius: 24
+                        color: "#66ffd24a"
+                        border.width: 3
+                        border.color: "#ffd24a"
+                    }
+
+                    Text
+                    {
+                        id: clickLabel
+                        x: 54
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: "#ffd24a"
+                        font.pixelSize: 11
+                        style: Text.Outline
+                        styleColor: "#000000"
+                    }
+
+                    SequentialAnimation
+                    {
+                        id: clickFade
+                        running: false
+
+                        PauseAnimation
+                        {
+                            duration: 700
+                        }
+
+                        NumberAnimation
+                        {
+                            target: clickMark
+                            property: "opacity"
+                            to: 0
+                            duration: 400
+                        }
+
+                        onStopped: clickMark.visible = false
+                    }
+                }
+
+                // 用 JS 的 connect 显式接信号：C++ 信号在 Connections 里按名字匹配不上（Qt 6 的限制），
+                // 直接连 Signal.connect 更省事，也方便以后在同一个回调里加别的事
+                Component.onCompleted:
+                {
+                    videoSurface.SigClicked.connect(function(x, y, devX, devY)
+                    {
+                        console.log("[qmlclick]", x, y, clickMark.width, clickMark.height)
+                        clickMark.flash(x, y, devX, devY)
+                        console.log("[qmlclick] after", clickMark.visible, clickMark.x, clickMark.y, clickMark.opacity)
+                    })
+                }
+
 
                 // 键位映射叠加层：只在「映射 编辑」时出现，圆点位置就是触摸落点
                 Rectangle

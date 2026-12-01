@@ -101,6 +101,7 @@ public:
     void SetPendingMax(int frames) { pending_max_.store(qBound(0, frames, kQueueMaxLimit)); }
     int PendingMax() const { return pending_max_.load(); }
     void MarkTaken() { probe_->MarkTaken(); }
+    void NotifyClick(const QPointF &item_pos, const QPoint &device_pos);                          // 按下时通知界面画标记（顺带记日志）
     // 渲染 pass 去向：这四种计数是用来区分"画完没交换"和"提前 return"的
     void MarkRenderPass() { probe_->MarkRenderPass(); }
     void MarkDrawn() { probe_->MarkDrawn(); }
@@ -125,6 +126,8 @@ public:
 
 signals:
     void SigFrameSizeChanged();
+    // 鼠标按下：把"画布坐标"和"换算出的设备坐标"一起抛给 QML，画一个落点标记
+    void SigClicked(qreal x, qreal y, int device_x, int device_y);
     void SigKeepAspectChanged();
     void SigFpsChanged();
     void SigControlMessageReady(const QByteArray &message);                                     // 鼠标键盘翻好的控制消息，交给控制器发出去

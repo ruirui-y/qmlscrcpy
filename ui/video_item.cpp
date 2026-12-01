@@ -331,6 +331,22 @@ void VideoItem::Clear()
 }
 
 // GUI 线程：帧尺寸变了才通知 QML（由 Present 投递过来，不再轮询）
+// 鼠标按下：给界面一个落点标记，并在开了 QS_TRACE_CLICKS 时把换算过程打进日志。
+// 日志里同时有画布尺寸、帧尺寸和换算结果，长时间使用后如果点击变偏，拿两行一比就能看出是哪一项变了。
+void VideoItem::NotifyClick(const QPointF &item_pos, const QPoint &device_pos)
+{
+    static const bool trace = qEnvironmentVariableIntValue("QS_TRACE_CLICKS") == 1;
+    if (trace)
+    {
+        const QSize frame = FrameSize();
+        qCInfo(qsc::base::lcStream).nospace()
+            << "[click] 画布 " << width() << "x" << height() << " 帧 " << frame.width() << "x" << frame.height()
+            << " 等比 " << (KeepAspect() ? "是" : "否") << " 点击 (" << item_pos.x() << ", " << item_pos.y()
+            << ") -> 设备 (" << device_pos.x() << ", " << device_pos.y() << ")";
+    }
+    emit SigClicked(item_pos.x(), item_pos.y(), device_pos.x(), device_pos.y());
+}
+
 void VideoItem::NotifyFrameSize()
 {
     const QSize current_size(frame_w_.load(), frame_h_.load());

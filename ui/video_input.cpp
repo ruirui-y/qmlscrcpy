@@ -86,6 +86,9 @@ void VideoInput::OnMousePress(QMouseEvent *event)
     // 点了才要键盘焦点，免得一启动就把焦点抢过来
     owner_->TakeFocus();
     SyncMapper();
+    bool inside = false;
+    const QPoint device_pos = mapper_.Map(event->position(), &inside);
+    owner_->NotifyClick(event->position(), device_pos);                                         // 界面画落点标记，顺带记日志
     EmitControlMessage(touch_.Press(event->position()));
     event->accept();
 }
