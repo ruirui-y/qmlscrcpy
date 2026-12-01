@@ -67,8 +67,18 @@ WifiSwitchResult WifiBridge::Switch(const QString &serial)
         return result;
     }
 
-    // 和本机同网段的排前面，逐个试；成功一个就收工
-    const QStringList ordered = qsc::adb::OrderByLocalLan(candidates, HostLanAddresses());
+    // 只试和本机同网段的地址：手机常同时带移动网络的 10.x 私有地址，那种地址电脑永远连不上，
+    // 试它只会白等超时，还会把"失败"写进提示里误导人（2026-12-01 用户就是这么被绕住的）
+    const QStringList same_lan = qsc::adb::FilterSameLan(candidates, HostLanAddresses());
+    if (same_lan.isEmpty())
+    {
+        result.message_ = QStringLiteral("设备的地址（%1）和电脑不同网段：确认手机和电脑连的是同一个 wifi")
+                              .arg(candidates.join(QStringLiteral(" ")));
+        return result;
+    }
+
+    // 同网段内再按本机网卡顺序逐个试；成功一个就收工
+    const QStringList ordered = qsc::adb::OrderByLocalLan(same_lan, HostLanAddresses());
     QString tried;
     for (const QString &address : ordered)
     {

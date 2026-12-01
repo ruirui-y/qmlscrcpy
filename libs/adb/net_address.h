@@ -17,5 +17,7 @@ QString AddrInet(const QString &addr_output);
 
 // 把候选地址排个序：和本机同网段的排前面，其余按原顺序跟在后面
 QStringList OrderByLocalLan(const QStringList &candidates, const QStringList &local_addresses);
+// 只留下和本机同网段的候选：手机上常常同时有移动网络的私有地址（10.x），那类地址电脑永远连不上
+QStringList FilterSameLan(const QStringList &candidates, const QStringList &local_addresses);
 
 } // namespace qsc::adb

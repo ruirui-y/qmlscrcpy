@@ -65,6 +65,25 @@ QString AddrInet(const QString &addr_output)
 }
 
 // 排序：和本机同网段的先试，其余的保持原顺序跟在后面
+// 只保留和本机同网段的候选：手机常同时有移动网络的 10.x 私有地址，那种地址电脑连不上，
+// 试它只会白等 8 秒超时，还会把"失败"写进最后那条提示里误导人
+QStringList FilterSameLan(const QStringList &candidates, const QStringList &local_addresses)
+{
+    QStringList kept;
+    for (const QString &candidate : candidates)
+    {
+        for (const QString &local : local_addresses)
+        {
+            if (SameLan24(candidate, local))
+            {
+                kept.append(candidate);
+                break;
+            }
+        }
+    }
+    return kept;
+}
+
 QStringList OrderByLocalLan(const QStringList &candidates, const QStringList &local_addresses)
 {
     QStringList preferred;

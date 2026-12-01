@@ -13,6 +13,7 @@ private slots:
     void RouteAddressesKeepsEveryInterface();
     void AddrInetParsesWlan0Output();
     void OrderByLocalLanPrefersSameSubnet();
+    void FilterSameLanDropsMobileAddresses();
 };
 
 // 前三位一样算同一个 /24；非法输入一律当不同
@@ -62,6 +63,21 @@ void NetAddressTest::OrderByLocalLanPrefersSameSubnet()
     QCOMPARE(ordered.at(0), QStringLiteral("192.168.31.114"));
     QCOMPARE(ordered.at(1), QStringLiteral("10.33.61.144"));
     QCOMPARE(ordered.at(2), QStringLiteral("172.16.0.9"));
+}
+
+// 只留同网段：手机上那条 10.x 是移动网络，电脑永远连不上，必须被过滤掉
+void NetAddressTest::FilterSameLanDropsMobileAddresses()
+{
+    const QStringList candidates = QStringList() << QStringLiteral("10.11.166.178")
+                                                 << QStringLiteral("192.168.31.115");
+    const QStringList local_addresses = QStringList() << QStringLiteral("192.168.31.143");
+
+    const QStringList kept = qsc::adb::FilterSameLan(candidates, local_addresses);
+    QCOMPARE(kept.size(), 1);
+    QCOMPARE(kept.at(0), QStringLiteral("192.168.31.115"));
+
+    // 一个都不匹配时返回空：调用方据此提示"不在同一个 wifi"，而不是去试注定失败的地址
+    QVERIFY(qsc::adb::FilterSameLan(candidates, QStringList() << QStringLiteral("172.29.160.1")).isEmpty());
 }
 
 QTEST_GUILESS_MAIN(NetAddressTest)
