@@ -1,6 +1,7 @@
 #pragma once
 
 #include <QByteArray>
+#include <QElapsedTimer>
 #include <QString>
 #include <QVector>
 
@@ -51,6 +52,10 @@ private:
     AVBufferRef *hw_device_ = nullptr;                                                          // 硬解设备引用，软解时为 nullptr
     // 还活着几帧硬件帧：Frame 的 deleter 减一，Close() 靠它等干净再放设备
     std::shared_ptr<std::atomic<int>> live_hw_frames_ = std::make_shared<std::atomic<int>>(0);
+    // 排查用：QS_TRACE_DECODE=1 时，每建/每放一帧硬件帧都打一行指针，外加每秒报一次"在飞几帧"。
+    // 同一个指针出现两次 free = 重复释放；只 free 一次还崩 = 堆被写坏，两种完全不同往下查
+    bool hw_trace_ = false;
+    QElapsedTimer hw_trace_timer_;                                                              // 每秒播报用
     bool hardware_allowed_ = true;                                                              // 配置开关，false 时直接走软解
     bool hardware_ = false;                                                                     // 下面 Push 的分支要看它
     void *external_device_ = nullptr;                                                           // 画布给的 ID3D12Device，不持有引用

@@ -70,7 +70,14 @@ Frame WrapFrame(AVFrame *av_frame)
 
 } // namespace
 
-H264Decoder::H264Decoder() = default;
+H264Decoder::H264Decoder()
+{
+    hw_trace_ = qEnvironmentVariableIntValue("QS_TRACE_DECODE") == 1;
+    if (hw_trace_)
+    {
+        hw_trace_timer_.start();
+    }
+}
 
 H264Decoder::~H264Decoder()
 {
@@ -306,6 +313,13 @@ bool H264Decoder::Push(const QByteArray &data, bool is_config, qint64 pts_us,
     }
 
     probe_.EndFrame(hardware_);
+
+    // 每秒报一次"硬件帧在飞几帧"：正常 0~3，一直往上涨说明有帧没被释放
+    if (hw_trace_ && hw_trace_timer_.elapsed() >= 1000)
+    {
+        hw_trace_timer_.restart();
+        qCInfo(qsc::base::lcStream) << "[hw] 在飞" << live_hw_frames_->load() << "帧";
+    }
     return true;
 }
 
@@ -335,10 +349,20 @@ bool H264Decoder::WrapHardwareFrame(AVFrame *hardware_frame, Frame &frame, QStri
         return false;
     }
     // 计数器共享出去：帧析构时减一，Close() 靠它判断"设备还有没有人用"
-    live_hw_frames_->fetch_add(1);
-    const auto live = live_hw_frames_;
-    std::shared_ptr<const void> owner(keep, [live](const void *raw)
+    const int live_now = live_hw_frames_->fetch_add(1) + 1;
+    const bool trace = hw_trace_;
+    if (trace)
     {
+        qCInfo(qsc::base::lcStream) << "[hw] make" << static_cast<const void *>(keep) << "在飞" << live_now;
+    }
+    const auto live = live_hw_frames_;
+    std::shared_ptr<const void> owner(keep, [live, trace](const void *raw)
+    {
+        if (trace)
+        {
+            // 打在 free 之前：万一这次 free 就是崩点，日志里已经留下是哪个指针
+            qCInfo(qsc::base::lcStream) << "[hw] free" << raw << "在飞" << live->load();
+        }
         AVFrame *frame_to_free = const_cast<AVFrame *>(static_cast<const AVFrame *>(raw));
         av_frame_free(&frame_to_free);
         live->fetch_sub(1);
