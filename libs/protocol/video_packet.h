@@ -41,6 +41,9 @@ struct VideoPacketHeader
     // 从缓冲区头部解一个头；不足 12 字节返回 false（数据还没收全）
     static bool Parse(const QByteArray &buffer, VideoPacketHeader &header);
 
+    // 同上，但直接给指针和可用长度：读循环里缓冲区带读偏移，不必为 12 字节再切一个 QByteArray
+    static bool Parse(const char *data, int available, VideoPacketHeader &header);
+
     QByteArray Serialize() const;                                                               // 反向序列化，测试和造假数据时用
 };
 

@@ -36,8 +36,9 @@ public:
     void SetExternalDevice(void *device) { external_device_ = device; }                         // 画布给的 D3D12 设备，Open 之前设
     bool Hardware() const { return hardware_; }                                                 // 这轮是不是硬解（日志用）
 
-    // 送一个包，解出的帧追加到 frames（通常 0 或 1 个）；失败时 error 有原因
-    bool Push(const QByteArray &data, bool is_config, qint64 pts_us, QVector<Frame> &frames,
+    // 送一个包，解出的帧追加到 frames（通常 0 或 1 个）；失败时 error 有原因。
+    // 收指针+长度而不是 QByteArray：读循环的缓冲区带读偏移，这样不用为每个包切一份副本
+    bool Push(const char *data, int size, bool is_config, qint64 pts_us, QVector<Frame> &frames,
               QString *error);
 
 private:
@@ -63,7 +64,7 @@ private:
     QByteArray pending_config_;                                                                 // 还没拼出去的那份 SPS/PPS
 
     int soft_threads_ = 4;                                                                      // 软解线程数，0/1 时退化成单线程
-    VideoDecodeProbe probe_;                                                                         // 解码耗时探针（拼包/送包/收帧）
+    VideoDecodeProbe probe_;                                                                    // 解码耗时探针（拼包/送包/收帧）
 };
 
 } // namespace qsc::stream

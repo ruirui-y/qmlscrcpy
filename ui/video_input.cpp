@@ -72,7 +72,6 @@ QString KeyName(int qt_key)
     return QKeySequence(qt_key).toString(QKeySequence::PortableText);
 }
 
-
 } // namespace
 
 void VideoInput::OnMousePress(QMouseEvent *event)

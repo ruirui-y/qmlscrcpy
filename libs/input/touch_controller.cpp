@@ -23,7 +23,6 @@ constexpr quint32 kButtonPrimary = 1;                                           
 // 协议层把归一化值除以 16 转定点，所以这里一格滚轮按 16 个单位送
 constexpr float kScrollUnitsPerNotch = 16.0f;
 
-
 } // namespace
 
 TouchController::TouchController(const CoordinateMapper *mapper) : mapper_(mapper) {}

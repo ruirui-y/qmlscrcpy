@@ -373,7 +373,6 @@ void VideoRhiRenderer::RenderSoftwareFrame(QRhiCommandBuffer *cb)
     item_->MarkDrawn();
 }
 
-
 // 零拷贝那一趟：先让 GPU 把 NV12 转成 RGBA 写进 RHI 纹理，再走 rgba 管线把它画到画布
 // 【架构】线程：渲染线程｜输入：ID3D12Resource（NV12，解码器产出，交过来前已在解码线程等过围栏）
 // 输出：rgba_texture_（RGBA8，尺寸 = 渲染目标），再被 rgba 管线采样画进画布

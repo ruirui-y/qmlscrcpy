@@ -55,7 +55,7 @@ void AudioReader::run()
     AudioDecodeProbe probe;
     QByteArray buffer;
 
-    QElapsedTimer clock;                                                                        // 只给探针计时用，不影响主流程
+QElapsedTimer clock;                                                                            // 只给探针计时用，不影响主流程
     clock.start();
 
     while (!stop_.load())
@@ -147,8 +147,21 @@ bool AudioReader::FillBuffer(QByteArray &buffer, int want, QString *reason)
         }
 
         // 必须先看内核/Qt 已经缓存的字节：waitForReadyRead 只在"有新数据到达"时立刻返回，
-        // 缓存里压着几万字节它也照样等下一个包 —— 这就是之前每秒只读 20 个包（socket 积压 90KB）的原因
-        if (socket_->bytesAvailable() == 0 && !socket_->waitForReadyRead(200))
+        // 缓存里压着几万字节它也照样等下一个包 —— 这就是之前每秒只读 20 个包（socket 积压 90KB）的原因。
+        // 等待切成 50ms 一片：停机时最多 50ms 就能退出，不用干等 200ms
+        bool ready = socket_->bytesAvailable() > 0;
+        for (int waited = 0; !ready && waited < 200; waited += 50)
+        {
+            if (socket_->waitForReadyRead(50))
+            {
+                ready = true;
+            }
+            else if (stop_.load())
+            {
+                return false;
+            }
+        }
+        if (!ready)
         {
             if (socket_->state() != QAbstractSocket::ConnectedState)
             {

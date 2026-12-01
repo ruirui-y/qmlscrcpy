@@ -94,7 +94,6 @@ private:
     alignas(kCacheLine) std::atomic<std::size_t> tail_{0};                                      // 生产者下标，只有生产者写
 };
 
-
 // 同一条流水线的"批量"版本：一次读/写一大段（音频样本这种按帧连续的数据）。
 // 生产者只写 write_，消费者只写 head_，与上面那个队列同一套内存序。
 template <typename T, std::size_t Capacity>

@@ -269,7 +269,6 @@ void UpdateChecker::OpenDownloadPage()
     }
 }
 
-
 bool UpdateChecker::Downloading() const
 {
     return downloading_;

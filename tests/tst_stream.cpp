@@ -113,7 +113,8 @@ void StreamTest::DecodeLiveStream()
             }
         }
 
-        if (!decoder.Push(payload, header.IsConfig(), header.PtsUs(), frames, &error))
+        if (!decoder.Push(payload.constData(), static_cast<int>(payload.size()), header.IsConfig(),
+                           header.PtsUs(), frames, &error))
         {
             QVERIFY2(false, error.toUtf8().constData());
         }
@@ -133,7 +134,6 @@ void StreamTest::DecodeLiveStream()
     // 行的实际跨度不能小于宽度，否则上屏会斜切
     QVERIFY(first.StrideY() >= first.Size().width());
     QVERIFY(first.StrideU() >= first.Size().width() / 2);
-
 
     video->close();
     delete video;

@@ -19,6 +19,24 @@ VideoReader::VideoReader(QTcpSocket *socket, H264Decoder *decoder, std::function
 {
 }
 
+// 读偏移攒够一批才真正挪内存：QByteArray::remove(0, n) 每次都把后面的字节整体往前搬
+namespace
+{
+
+constexpr int kCompactThreshold = 64 * 1024;                                                    // 攒到 64KB 才压缩一次，太小反而搬得勤
+
+void CompactBuffer(QByteArray &buffer, int &read_pos)                                           // 把已处理的字节一次性丢掉
+{
+    if (read_pos < kCompactThreshold || read_pos * 2 < buffer.size())
+    {
+        return;
+    }
+    buffer.remove(0, read_pos);
+    read_pos = 0;
+}
+
+} // namespace
+
 // 置停止标志并等线程退出，最多等 1 秒
 void VideoReader::Stop()
 {
@@ -27,11 +45,28 @@ void VideoReader::Stop()
     wait(1000);
 }
 
-// 把缓冲补到 want 字节；停机或断线返回 false 并给出原因
-bool VideoReader::FillBuffer(QByteArray &buffer, int want, QString *reason)
+// 等数据到达；200ms 一整片的时候，断开连接正好卡在这段等待里，界面会顿一下
+bool VideoReader::WaitForData()
 {
-    // 一直补到够数为止。注意只往尾部追加，已经存在 buffer 里的字节不动
-    while (buffer.size() < want)
+    for (int waited = 0; waited < 200; waited += 50)
+    {
+        if (socket_->waitForReadyRead(50))
+        {
+            return true;
+        }
+        if (stop_.load())
+        {
+            return false;
+        }
+    }
+    return false;
+}
+
+// 把缓冲补到 want 字节（按读偏移算）；停机或断线返回 false 并给出原因
+bool VideoReader::FillBuffer(QByteArray &buffer, int read_pos, int want, QString *reason)
+{
+    // 只往尾部追加，已读过的字节原地不动，压缩交给 CompactBuffer
+    while (buffer.size() - read_pos < want)
     {
         if (stop_.load())
         {
@@ -41,7 +76,7 @@ bool VideoReader::FillBuffer(QByteArray &buffer, int want, QString *reason)
 
         // 先看缓存里有没有：waitForReadyRead 只在"有新数据到达"时立刻返回，
         // 缓存里压着几十 KB 它也照样等下一个包 —— 音频那边就是这么被限流成 20 包/秒的
-        if (socket_->bytesAvailable() == 0 && !socket_->waitForReadyRead(200))
+        if (socket_->bytesAvailable() == 0 && !WaitForData())
         {
             // 超时未必是断线，可能只是设备这会儿没画面
             if (socket_->state() != QAbstractSocket::ConnectedState)
@@ -61,9 +96,12 @@ bool VideoReader::FillBuffer(QByteArray &buffer, int want, QString *reason)
 // 读包、解码、发帧，循环到停机或断线
 void VideoReader::run()
 {
-    QByteArray buffer;                                                                          // 还没处理完的零碎字节，半帧就存在这儿，跨循环保留
-    QVector<Frame> frames;                                                                      // 一次 Push 可能吐出多帧，所以用容器接
-    QString error;                                                                              // 出错原因，往上传给界面
+    // 还没处理完的零碎字节，半帧就存在这儿，跨循环保留
+    QByteArray buffer;
+    // 已经处理到 buffer 的哪个位置；攒够一批才真正挪内存
+    int read_pos = 0;
+QVector<Frame> frames;                                                                          // 一次 Push 可能吐出多帧，所以用容器接
+QString error;                                                                                  // 出错原因，往上传给界面
 
     // 先等画布把 D3D12 设备交出来（RHI 初始化比连接晚，最多等 500ms）；
     // 等不到就交空设备，解码器直接退软解（D3D11 那条路早就删了）
@@ -91,9 +129,8 @@ void VideoReader::run()
     // 死循环，只有出错或停机才靠 return 跳出
     for (;;)
     {
-
         // TCP 是字节流，帧边界得自己数：先凑够 12 字节包头，才知道这一帧有多长
-        if (!FillBuffer(buffer, VideoPacketHeader::kSize, &error))
+        if (!FillBuffer(buffer, read_pos, VideoPacketHeader::kSize, &error))
         {
             // 用户主动断开不算错误，只有真出事才往界面上抛
             if (!stop_.load())
@@ -104,9 +141,9 @@ void VideoReader::run()
             return;
         }
 
-        // 解析只读不消费：buffer 里那 12 字节原地不动，等整帧到齐再一起删
+        // 解析只读不消费：包头原地不动，等整帧到齐再一起前进读偏移
         VideoPacketHeader header;
-        if (!VideoPacketHeader::Parse(buffer, header))
+        if (!VideoPacketHeader::Parse(buffer.constData() + read_pos, buffer.size() - read_pos, header))
         {
             emit SigFailed(QStringLiteral("包头解析失败"));
             emit SigEnded();
@@ -116,14 +153,15 @@ void VideoReader::run()
         // 5.0 起尺寸变化会插一条 SESSION 包：12 字节就是全部，后面没有负载
         if (header.IsSession())
         {
-            buffer.remove(0, VideoPacketHeader::kSize);
+            read_pos += VideoPacketHeader::kSize;
+            CompactBuffer(buffer, read_pos);
             qCInfo(qsc::base::lcStream) << "[read] 尺寸变化" << header.SessionWidth() << "x" << header.SessionHeight();
             continue;
         }
 
         // 第二次补的是整帧的长度：包头已经在 buffer 里，这里只是把负载等齐
         const int total = VideoPacketHeader::kSize + static_cast<int>(header.size_);
-        if (!FillBuffer(buffer, total, &error))
+        if (!FillBuffer(buffer, read_pos, total, &error))
         {
             if (!stop_.load())
             {
@@ -133,14 +171,17 @@ void VideoReader::run()
             return;
         }
 
-        // 切出负载并把整帧从缓冲区删掉，不删会反复解同一帧
-        const QByteArray payload = buffer.mid(VideoPacketHeader::kSize, static_cast<int>(header.size_));
-        buffer.remove(0, total);
-        VideoTraffic::Instance().AddBytes(total);                                           // 记实际流量：头 + 负载才是线上真正收到的字节
+        // 负载直接把指针交给解码器：不切副本，解码器自己拷进 AVPacket
+        const char *payload = buffer.constData() + read_pos + VideoPacketHeader::kSize;
+        read_pos += total;
+        // 记实际流量：头 + 负载才是线上真正收到的字节
+        VideoTraffic::Instance().AddBytes(total);
 
         // 配置包只存不放画面；容器复用，clear 只清大小不释放容量
         frames.clear();
-        const bool pushed = decoder_->Push(payload, header.IsConfig(), header.PtsUs(), frames, &error);
+        const bool pushed = decoder_->Push(payload, static_cast<int>(header.size_), header.IsConfig(),
+                                           header.PtsUs(), frames, &error);
+        CompactBuffer(buffer, read_pos);
         if (!pushed)
         {
             emit SigFailed(error);
@@ -153,9 +194,6 @@ void VideoReader::run()
         {
             emit SigFrameReady(frame);
         }
-
-        // 临时：切完这帧看缓冲区还剩多少字节；残留大于 0 说明后面还排着帧没切
-        // qCInfo(qsc::base::lcStream) << "[read] 包" << payload.size() << "，出帧" << frames.size() << "，残留" << buffer.size();
     }
 }
 

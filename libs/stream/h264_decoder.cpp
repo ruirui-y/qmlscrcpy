@@ -81,7 +81,8 @@ H264Decoder::H264Decoder()
 
 H264Decoder::~H264Decoder()
 {
-    Close();                                                                                    // 兜底：没走 CloseDecoder 时，context/packet/hw_device 也不能漏
+    // 兜底：没走 CloseDecoder 时，context/packet/hw_device 也不能漏
+    Close();
     if (fence_event_ != nullptr)
     {
         ::CloseHandle(fence_event_);
@@ -123,14 +124,14 @@ bool H264Decoder::Open(QString *error)
     if (hardware_allowed_ && OpenHardware(&hardware_error))
     {
         hardware_ = true;
-    qCInfo(qsc::base::lcStream) << "[decode] 硬解设备已就绪 d3d12va（画布的 D3D12 设备）";
+        qCInfo(qsc::base::lcStream) << "[decode] 硬解设备已就绪 d3d12va（画布的 D3D12 设备）";
     }
     else
     {
         qCInfo(qsc::base::lcStream) << "[decode] 硬件解码不可用，改用软解：" << hardware_error;
         // 帧级多线程：解一帧能快两倍上下，代价是解码器内部要攒几帧才出第一个结果，
         // 实际端到端会多出约 (thread_count - 1) 帧的延迟，用延迟换吞吐
-        context_->thread_count = soft_threads_ > 0 ? soft_threads_ : 4;                             // 软解线程数由配置决定
+        context_->thread_count = soft_threads_ > 0 ? soft_threads_ : 4;                                 // 软解线程数由配置决定
     }
 
     const int ret = avcodec_open2(context_, codec, nullptr);
@@ -168,7 +169,7 @@ bool H264Decoder::OpenD3d12(QString *error)
     auto *hw_context = reinterpret_cast<AVHWDeviceContext *>(device_ref->data);
     auto *d3d12 = static_cast<AVD3D12VADeviceContext *>(hw_context->hwctx);
     d3d12->device = static_cast<ID3D12Device *>(external_device_);
-    reinterpret_cast<IUnknown *>(d3d12->device)->AddRef();                                      // 引用交给 FFmpeg 持有
+    reinterpret_cast<IUnknown *>(d3d12->device)->AddRef();                                          // 引用交给 FFmpeg 持有
 
     if (av_hwdevice_ctx_init(device_ref) < 0)
     {
@@ -239,13 +240,13 @@ void H264Decoder::Close()
     }
     hardware_ = false;
 
-    probe_ = VideoDecodeProbe();                                                                     // 重连后从零开始算
+probe_ = VideoDecodeProbe();                                                                    // 重连后从零开始算
 }
 
 // 送一个包进去，把解出来的帧追加到 frames（解码链路的总入口）
 // 【架构】线程：解码线程｜输入：裸 Annex-B 字节（含 SPS/PPS 的配置包）
 // 输出：Frame 列表，硬解时是「NV12 纹理 + 围栏」、软解时是三个 CPU 平面｜同步：见 WrapHardwareFrame
-bool H264Decoder::Push(const QByteArray &data, bool is_config, qint64 pts_us,
+bool H264Decoder::Push(const char *data, int size, bool is_config, qint64 pts_us,
                        QVector<Frame> &frames, QString *error)
 {
     if (context_ == nullptr || packet_ == nullptr)
@@ -253,7 +254,7 @@ bool H264Decoder::Push(const QByteArray &data, bool is_config, qint64 pts_us,
         *error = QStringLiteral("解码器还没打开");
         return false;
     }
-    if (data.isEmpty())
+    if (data == nullptr || size <= 0)
     {
         return true;
     }
@@ -261,26 +262,28 @@ bool H264Decoder::Push(const QByteArray &data, bool is_config, qint64 pts_us,
     // 参数集先收着，等下一帧一起送
     if (is_config)
     {
-        pending_config_ = data;
+        pending_config_ = QByteArray(data, size);
         return true;
     }
 
     probe_.BeginPush();
-                                
-    QByteArray payload = data;
-    if (!pending_config_.isEmpty())
-    {
-        payload = pending_config_ + data;
-        pending_config_.clear();
-    }
+
+    // 配置包攒着没送出时，把它和这一帧拼进同一个 AVPacket：两段各拷一次，不额外造 QByteArray
+    const int config_size = static_cast<int>(pending_config_.size());
+    const int total = config_size + size;
 
     av_packet_unref(packet_);
-    if (av_new_packet(packet_, static_cast<int>(payload.size())) < 0)
+    if (av_new_packet(packet_, total) < 0)
     {
-        *error = QStringLiteral("分配 %1 字节的包失败").arg(payload.size());
+        *error = QStringLiteral("分配 %1 字节的包失败").arg(total);
         return false;
     }
-    std::memcpy(packet_->data, payload.constData(), static_cast<std::size_t>(payload.size()));
+    if (config_size > 0)
+    {
+        std::memcpy(packet_->data, pending_config_.constData(), static_cast<std::size_t>(config_size));
+        pending_config_.clear();
+    }
+    std::memcpy(packet_->data + config_size, data, static_cast<std::size_t>(size));
     packet_->pts = pts_us;
     packet_->dts = pts_us;
 
@@ -301,7 +304,7 @@ bool H264Decoder::Push(const QByteArray &data, bool is_config, qint64 pts_us,
         *error = QStringLiteral("送包失败：%1（码 %2，%3 字节）")
                      .arg(AvErrorText(ret))
                      .arg(ret)
-                     .arg(payload.size());
+                     .arg(total);
         return false;
     }
 
@@ -369,9 +372,9 @@ bool H264Decoder::WrapHardwareFrame(AVFrame *hardware_frame, Frame &frame, QStri
     });
 
     NativeTexture texture;
-    texture.texture = native->texture;                                                          // ID3D12Resource*
+    texture.texture = native->texture;                                                              // ID3D12Resource*
     texture.subresource = native->subresource_index;
-    texture.fence = native->sync_ctx.fence;                                                     // 解码写完了没
+    texture.fence = native->sync_ctx.fence;                                                         // 解码写完了没
     texture.fence_value = native->sync_ctx.fence_value;
     texture.width = hardware_frame->width;
     texture.height = hardware_frame->height;
@@ -393,7 +396,7 @@ bool H264Decoder::WaitForDecodeFence(const AVD3D12VASyncContext &sync)
     }
     if (sync.fence->GetCompletedValue() >= sync.fence_value)
     {
-        return true;                                                                            // 绝大多数情况已经写完了
+        return true;                                                                                    // 绝大多数情况已经写完了
     }
 
     if (fence_event_ == nullptr)
@@ -445,7 +448,8 @@ bool H264Decoder::DrainFrames(QVector<Frame> &frames, QString *error)
         if (!format_logged)
         {
             format_logged = true;
-            qCInfo(qsc::base::lcStream) << "[decode] 首帧格式" << av_frame->format << "（D3D12 = " << AV_PIX_FMT_D3D12 << "）";
+            qCInfo(qsc::base::lcStream) << "[decode] 首帧格式" << av_frame->format
+                                       << "（D3D12 = " << AV_PIX_FMT_D3D12 << "）";
         }
 
         // 硬解帧只有 d3d12va 一种；留到下一帧就可能被解码器池复用，必须当场把纹理转出去
@@ -455,7 +459,8 @@ bool H264Decoder::DrainFrames(QVector<Frame> &frames, QString *error)
             Frame frame;
             QString wrap_error;
             const bool wrapped = WrapHardwareFrame(av_frame, frame, &wrap_error);
-            av_frame_free(&av_frame);                                                       // 纹理引用已经转给 Frame 的 owner
+            // 纹理引用已经转给 Frame 的 owner
+            av_frame_free(&av_frame);
 
             if (!wrapped)
             {

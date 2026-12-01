@@ -39,8 +39,11 @@ protected:
     void run() override;
 
 private:
-    // 把 buffer 补到 want 字节；返回 false 表示已停止或连接断开，reason 里有原因
-    bool FillBuffer(QByteArray &buffer, int want, QString *reason);
+    // 把缓冲补到 want 字节（按读偏移算，不按缓冲区总长）；返回 false 表示已停止或连接断开
+    bool FillBuffer(QByteArray &buffer, int read_pos, int want, QString *reason);
+
+    // 等数据到达，切成 50ms 一片：Stop() 最多等 50ms 就能让线程退出去
+    bool WaitForData();
 
     QTcpSocket *socket_;                                                                            // 已建好连接的视频 socket，本对象只读
     H264Decoder *decoder_;                                                                          // 解码器，和本线程一一对应，别跨线程共用

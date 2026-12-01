@@ -23,7 +23,6 @@ namespace qsc::stream
 class H264Decoder;
 }
 
-
 class QTimer;
 
 #include "ui/frame_probe.h"
@@ -153,8 +152,6 @@ protected:
 
 private:
     void NotifyFrameSize();                                                                     // GUI 线程：帧尺寸变了才发信号
-
-
 
     // 待上屏队列：最多 kPendingMax 帧，满了丢最旧的。
     // 5 帧 = 最坏 41.6ms 额外延迟（120Hz），换来把"晚到一两个 vsync"的帧排进去，而不是直接扔掉

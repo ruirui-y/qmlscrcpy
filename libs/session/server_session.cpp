@@ -95,7 +95,6 @@ ConnectResult ServerSession::Start()
         return result;
     }
 
-
     result.ok_ = true;
     result.used_forward_ = forward_mode_;
     qInfo() << "[session] 连接完成：" << result.device_name_ << result.frame_size_

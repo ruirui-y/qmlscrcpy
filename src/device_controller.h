@@ -2,7 +2,6 @@
 
 namespace qsc::app { class PlaybackSettings; class DeviceScanner; class WindowKeeper; struct WifiSwitchResult; }
 
-
 #include <QObject>
 #include <QSize>
 #include <QPointer>
@@ -88,7 +87,6 @@ public:
     QString ShortcutFullscreen() const;                                                         // 全屏的快捷键
     QString UploadDir() const;                                                                  // 拖文件上传到设备的哪个目录                                                                    // 当前老板键文本，例如 Ctrl+Alt+B
 
-
     Q_INVOKABLE void RefreshDevices();                                                          // adb devices，刷新后填 proposedSerial
     Q_INVOKABLE void Connect(const QString &serial);                                            // 同步阻塞，连完才返回
     Q_INVOKABLE void Disconnect();
@@ -97,9 +95,9 @@ public:
     Q_INVOKABLE void ApplyVideoSettings(int bit_rate, int max_fps);                             // 改码率/帧率并重连生效
     Q_INVOKABLE void ResetAllConfig();                                                          // 恢复默认配置，提示重启
     Q_INVOKABLE void SetBossKeyHost(QObject *host);                                             // main 把 BossKey 对象交进来
-    Q_INVOKABLE bool SetBossKey(const QString &text);                                           // 界面改老板键：解析 → 重注册 → 记住                                  
+    Q_INVOKABLE bool SetBossKey(const QString &text);                                           // 界面改老板键：解析 → 重注册 → 记住
     Q_INVOKABLE bool SetShortcut(const QString &name, const QString &sequence);                 // name: back/home/screenshot/fullscreen
-    Q_INVOKABLE bool SetUploadDir(const QString &dir);                                          // 改上传目录并记住                                                            
+    Q_INVOKABLE bool SetUploadDir(const QString &dir);                                          // 改上传目录并记住
     Q_INVOKABLE void RegisterWindow(QObject *window);                                           // QML 把自己的窗口登记进来，老板键要藏它们
     Q_INVOKABLE void ToggleBossKey();                                                           // 一键隐藏/恢复所有窗口
 

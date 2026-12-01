@@ -188,7 +188,6 @@ QPointF KeyMapEngine::SteerPos(const KeyMapItem &item, int index) const
     return pos;
 }
 
-
 // 心跳：有些设备会把"完全静止的触摸"判成别的状态，按住摇杆期间补一条同样的 MOVE 撑住
 QVector<KeyMapAction> KeyMapEngine::Tick()
 {
