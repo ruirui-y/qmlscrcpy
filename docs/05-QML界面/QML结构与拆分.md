@@ -138,11 +138,42 @@ Type SettingsWindow unavailable → 整个界面加载失败
 
 截图确认无误后才提交。
 
+### 3.5 第二步：拆投屏窗（1328 → 597 行）
+
+按"自包含程度"从高到低拆，一次一块：
+
+| 新文件 | 行数 | 原位置 |
+|---|---|---|
+| `video/ClickMarker.qml` | 78 | 点击落点标记（父窗口传 `surface`，组件自己接 `SigClicked`） |
+| `video/VideoToolButton.qml` | 53 | 内联 `component ToolButton`；悬停说明改走 `Window.window.hint` |
+| `video/KeyMapOverlay.qml` | 230 | 键位编辑叠加层整块 |
+| `video/VideoTitleBar.qml` | 118 | 标题栏 + 拖动 + 最小化/关闭；只发 `minimizeRequested/closeRequested` |
+| `video/VideoToolBar.qml` | 334 | 背景 + 拖动区 + 滚轮滚动 + 按钮列；复位走 `resetRequested()` 信号 |
+
+**VideoWindow.qml 从 1328 行降到 597 行**，剩下的都是窗口本体：几何记忆、缩放把手、
+文件拖放、悬停提示条和一堆槽函数。
+
+**一条必须记住的纪律：改一块，立刻提交。** 这次中途 `git checkout` 想还原一个被脚本改坏的文件，
+把三块"已改好、未提交"的拆分一起还原掉了，白干一轮。大文件重构的容错方式是**小步提交**，不是小心翼翼。
+
+### 3.6 拆块时统一用"信号出、属性入"
+
+搬出去的组件不能再引用父窗口的 id，两种改法：
+
+```
+组件要知道父窗口的状态 → 读 Window.window.xxx（息屏、置顶、全屏、悬停提示都用这招）
+组件要触发父窗口的行为 → 发信号（minimizeRequested / closeRequested / resetRequested）
+父窗口要告诉组件数据 → 普通属性（title / surface）
+```
+
+**好处**：组件的依赖从"整个父窗口"缩小成"一个属性和两三个信号"，测试和复用都容易了。
+
 ## 四、留的坑
 
 - `ThemedComboBox` 内部写死了 `Layout.preferredHeight: 28` 和 `font.pixelSize: 12`，
   将来某处要不同高度就得给它加属性，不能就地改（改一处等于改全部）
-- 第二步到第四步（拆 VideoWindow / SettingsWindow / MainWindow 的分块）还没做，
-  计划见本文第二节
+- 第三步（SettingsWindow 分三段）和第四步（MainWindow 设备行）还没做，计划见本文第二节
+- VideoWindow 里还留着：几何记忆、两个缩放把手、文件拖放区、悬停提示条、槽函数（约 600 行），
+  这些要么和窗口强绑定、要么依赖窗口函数，价值不如前面几块大
 - 目录只有 `components/` 一层；等拆到 `video/`、`settings/` 时，子目录之间互相引用要写
   `import "../components"`，这点容易漏
