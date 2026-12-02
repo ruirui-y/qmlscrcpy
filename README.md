@@ -421,9 +421,9 @@ GUI 线程          Qt 事件循环、QML、窗口
 ## 三、构建与测试
 
 ```powershell
-cmake --preset windows-debug
-cmake --build --preset build-windows-debug
-ctest --test-dir build\windows-debug -C Debug --output-on-failure
+cmake --preset qt6-debug
+cmake --build --preset build-qt6-debug
+ctest --test-dir build\qt6-debug -C Debug --output-on-failure
 ```
 
 Qt 装在别处就改 `CMakePresets.json` 里 `CMAKE_PREFIX_PATH` 那一行。
@@ -441,11 +441,11 @@ Qt 装在别处就改 `CMakePresets.json` 里 `CMAKE_PREFIX_PATH` 那一行。
 ```powershell
 Get-Process QmlScrcpy -ErrorAction SilentlyContinue | Stop-Process -Force   # 重新编译前先杀，否则 LNK1168
 # adb 固定用 程序目录\Tools\adb.exe，找不到才走 PATH
-build\windows-debug\bin\Debug\QmlScrcpy.exe
+build\qt6-debug\bin\Debug\QmlScrcpy.exe
 ```
 
 真机用例默认跳过，要跑就装好 adb（`Tools\adb.exe` 或 PATH）并设 `QS_DEVICE_SERIAL`。
-当前 9 个测试全绿：`protocol` / `adb` / `server_args` / `server_session` / `ffmpeg` / `stream` / `input` / `key` / `net_address`。
+当前 11 个测试全绿：`protocol` / `adb` / `server_args` / `server_session` / `ffmpeg` / `stream` / `input` / `key` / `version` / `hotkey` / `net_address`。
 
 ---
 
