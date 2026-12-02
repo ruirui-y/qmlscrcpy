@@ -1,10 +1,10 @@
 {
-    "latest":  "0.4.7",
-    "minimum":  "0.1.0",
-    "url":  "https://gitee.com/bai-maxifeng/qmlscrcpy/releases",
-    "notes":  "发布 2026-12-02",
-    "published_at":  "2026-12-02",
-    "exe":  "https://gitee.com/bai-maxifeng/qmlscrcpy/releases/download/v0.4.7/QmlScrcpy_Setup_0.4.7.exe",
-    "size":  50042855,
-    "sha256":  "a1c23393bb4fc64101911ce81090299e744d826770c48c687b96340a66ca8000"
+    "latest": "0.4.7",
+    "minimum": "0.1.0",
+    "url": "https://gitee.com/bai-maxifeng/qmlscrcpy/releases",
+    "notes": "修掉播放中随机消失的崩溃（帧队列竞态），外加点击落点标记和更快的断开",
+    "published_at": "2026-12-02",
+    "exe": "https://gitee.com/bai-maxifeng/qmlscrcpy/releases/download/v0.4.7/QmlScrcpy_Setup_0.4.7.exe",
+    "size": 50042855,
+    "sha256": "a1c23393bb4fc64101911ce81090299e744d826770c48c687b96340a66ca8000"
 }
