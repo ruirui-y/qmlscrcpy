@@ -266,6 +266,44 @@ onPressed: (mouse) =>
 设置按钮的点击原来是"自己算居中位置再开窗"，现在只发 `settingsRequested()`，
 居中逻辑回到主窗——组件只表达意图，不碰别的窗口。
 
+### 3.12 拆完之后的回归：一个看不见的 id
+
+拆组件时最容易漏的不是 import，是**外部还在引用组件内部的 id**。
+
+标题栏搬进 `video/VideoTitleBar.qml` 之后，它内部的 `id: titleBar` 只在这个组件里可见，
+但 `VideoWindow.qml` 里还有 5 处在用它算高度：
+
+```
+441  const maxHeight = Screen.desktopAvailableHeight * 0.85 - titleBar.height
+458  height = Math.max(minimumHeight, Math.round(wantHeight) + titleBar.height)
+476  height = Math.min(400 + titleBar.height, Math.round(Screen.desktopAvailableHeight * 0.9))
+510  height = Math.min(400 + titleBar.height, ...)
+554  height = Math.min(400 + titleBar.height, ...)
+```
+
+这些表达式在运行时会抛 `ReferenceError: titleBar is not defined`，**函数当场中断**。
+表现出来就是「复位」按钮点了没反应，同时拖拽改尺寸、横竖屏切换也跟着坏——但用户只会看到最明显的那一个。
+
+修法一行：
+
+```qml
+VideoTitleBar
+{
+    // 组件内部的高度算不进外部的窗口尺寸计算，这里必须留一个 id 给下面几处用
+    id: titleBar
+}
+```
+
+**检查清单（搬完一个组件之后逐条过）：**
+
+```
+① 这个组件的根对象原来有 id 吗？外部有没有 id.xxx 的引用？→ 给实例补 id
+② 组件内部用到的 Qt 模块都 import 了吗？（Controls / Layouts / Window）
+③ 组件内部引用的兄弟组件路径对吗？（子目录要用 "../xxx"）
+④ 原来靠"注入参数"的信号处理器改了吗？（onPressed 要用 (mouse) =>）
+⑤ Popup 的 parent 挂到 Overlay 了吗？（布局父对象会让它算到坐标外面）
+```
+
 ## 四、留的坑
 
 - `ThemedComboBox` 内部写死了 `Layout.preferredHeight: 28` 和 `font.pixelSize: 12`，
