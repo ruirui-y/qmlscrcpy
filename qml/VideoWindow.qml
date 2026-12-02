@@ -85,6 +85,9 @@ Window
             // 标题栏：拖动 + 最小化 / 关闭（实现见 video/VideoTitleBar.qml）
             VideoTitleBar
             {
+                // 组件内部的高度算不进外部的窗口尺寸计算，这里必须留一个 id 给下面几处用
+                id: titleBar
+
                 title:
                 {
                     let text = deviceController.deviceName.length > 0

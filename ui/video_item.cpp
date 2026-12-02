@@ -184,6 +184,9 @@ void VideoItem::Present(const Frame &frame)
     bool full = false;
     bool size_changed = false;
     {
+        // 丢旧帧和入队必须原子：渲染线程同一时刻也在 Pop，两边会从同一格 move 出两个 Frame
+        std::lock_guard<std::mutex> lock(queue_mutex_);
+
         // 队列上限来自配置：0 表示"只留最新一帧"，这时每来一帧都要把旧的扔掉
         const int limit = pending_max_.load();
         PendingFrame old;
@@ -253,9 +256,12 @@ void VideoItem::Present(const Frame &frame)
 Frame VideoItem::TakePendingFrame(FrameTracePtr *trace_out, qint64 *arrive_us_out)
 {
     PendingFrame entry;
-    if (!pending_.Pop(&entry))
     {
-        return Frame();
+        std::lock_guard<std::mutex> lock(queue_mutex_);
+        if (!pending_.Pop(&entry))
+        {
+            return Frame();
+        }
     }
     if (trace_out != nullptr)
     {
@@ -324,7 +330,10 @@ void VideoItem::CloseDecoder()
 
 void VideoItem::Clear()
 {
-    pending_.Clear();                                                                           // 断开时清空待上屏队列（此时读线程已停）
+    {
+        std::lock_guard<std::mutex> lock(queue_mutex_);
+        pending_.Clear();                                                                       // 断开时清空待上屏队列（此时读线程已停）
+    }
     drop_held_frame_.store(true);                                                               // 让渲染线程把手里那帧也放掉
     // 断开时把按键重复计数一起清掉，下次连接不会从第 3 次重复开始
     input_->ResetKeys();

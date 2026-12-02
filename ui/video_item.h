@@ -10,6 +10,7 @@
 
 #include <atomic>
 #include <deque>
+#include <mutex>
 #include <functional>
 #include <memory>
 
@@ -165,6 +166,9 @@ private:
     };
     // 单生产者（视频线程）单消费者（渲染线程）无锁队列：容量 32，可用 31 格，够配置上限 30
     qsc::base::SpscQueue<PendingFrame, 32> pending_;
+    // 这把锁不是给队列本身用的，是给"丢旧帧"用的：解码线程会替渲染线程把旧帧扔掉，
+    // 那一瞬间队列就有两个消费者，SPSC 的前提没了（2026-12-02 的重复释放就是这么来的）
+    mutable std::mutex queue_mutex_;
     std::atomic<int> pending_max_{2};                                                           // 队列上限帧数，0 = 只留最新一帧
     std::atomic<bool> drop_held_frame_{false};                                                  // 断开时置位：渲染线程下一次 synchronize 把 native_frame_ 放掉
     std::size_t pending_peak_ = 0;                                                              // 这一秒队列水位峰值，探针用
