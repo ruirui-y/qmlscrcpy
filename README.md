@@ -508,6 +508,7 @@ build\windows-debug\bin\Debug\QmlScrcpy.exe
 | [音频转发](docs/03-视频与解码/音频转发.md) | 四步走的音频链路：三条 socket 握手、Opus 解码、读包限速的坑、WASAPI 出声（默认开）、声画偏差实测 270→62ms |
 | [视频链路与图形API演进全景图](docs/经验知识/视频链路与图形API演进全景图.md) | 四代演进一条因果链：软解 → D3D11 读回 → D3D11 零拷贝失败 → D3D12 + RHI 零拷贝，含对比表与各代卡点 |
 | [读取循环与退出延迟](docs/03-视频与解码/读取循环与退出延迟.md) | 每包三次内存动作砍到一次；断开等待 200ms→50ms；哪些收益测不出来 |
+| [QML Popup 的两个坑](docs/05-QML界面/QML_Popup的两个坑.md) | 搬进组件后弹不出来 / 收不起来；x/y 认父对象、关闭比 onClicked 早 |
 | [QML 结构与拆分](docs/05-QML界面/QML结构与拆分.md) | 三个窗口 3300 行的拆分过程；qrc 分目录只要三步；脚本批量改 QML 踩的两个坑 |
 | [原子变量与内存序：从 SPSC 到 MPMC](docs/经验知识/原子变量与内存序_从SPSC到MPMC.md) | 讨论稿：三层正交模型、六种内存序、RMW 与 CAS、SPSC 所有权模型（本仓库实锚）、MPSC 号牌制、MPMC 接力棒 |
 | [QTcpSocket 读取的两个陷阱](docs/经验知识/QTcpSocket读取的两个陷阱.md) | waitForReadyRead 只在有新数据时返回、read(n) 按还差多少要；附积压/耗时两个判据 |
