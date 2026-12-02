@@ -13,6 +13,7 @@
         <file>qml/components/SectionTitle.qml</file>
         <file>qml/components/ActionButton.qml</file>
         <file>qml/main/DeviceRow.qml</file>
+        <file>qml/main/TitleBar.qml</file>
         <file>qml/settings/QualitySection.qml</file>
         <file>qml/settings/ShortcutSection.qml</file>
         <file>qml/settings/OtherSection.qml</file>

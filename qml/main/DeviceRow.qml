@@ -69,8 +69,17 @@ ColumnLayout
                     cursorShape: Qt.PointingHandCursor
                     onClicked:
                     {
-                        devicePopup.x = serialField.mapToItem(Window.window.contentItem, 0, 0).x
-                        devicePopup.y = serialField.mapToItem(Window.window.contentItem, 0, 0).y + 40
+                        // 按下时 Popup 已经先因"点外面"关掉了，等 onClicked 跑起来时 visible 已经是 false，
+                        // 所以不能靠 visible 判断：用"刚刚被关掉"这个时间窗认作切换关闭
+                        if (Date.now() - devicePopup.lastClosedMs < 300)
+                        {
+                            return
+                        }
+
+                        // 坐标相对 Overlay（即窗口内容区）；用这一列的坐标会把偏移加两遍
+                        const origin = serialField.mapToItem(Overlay.overlay, 0, 0)
+                        devicePopup.x = origin.x
+                        devicePopup.y = origin.y + 40
                         devicePopup.open()
                     }
                 }
@@ -101,6 +110,13 @@ ColumnLayout
     {
         id: devicePopup
 
+        property real lastClosedMs: 0                                                           // 上次收起的时间戳（毫秒），用来识别"点同一颗按钮收起"
+
+        // 显式挂到窗口的 Overlay 上：父对象是布局时，Popup 会算进布局坐标里，
+        // 结果 visible=true 但屏幕上什么都没有
+        parent: Overlay.overlay
+
+        onClosed: lastClosedMs = Date.now()
         width: 300
         padding: 6
         x: 0
