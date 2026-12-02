@@ -184,7 +184,8 @@ void VideoItem::Present(const Frame &frame)
     bool full = false;
     bool size_changed = false;
     {
-        // 丢旧帧和入队必须原子：渲染线程同一时刻也在 Pop，两边会从同一格 move 出两个 Frame
+        // 丢旧帧必须和渲染线程的取帧互斥：两边都会 Pop，同一格会被 move 两次，
+        // 而 shared_ptr 的移动不加引用计数 —— 会出现两个持有者共用一个计数
         std::lock_guard<std::mutex> lock(queue_mutex_);
 
         // 队列上限来自配置：0 表示"只留最新一帧"，这时每来一帧都要把旧的扔掉
@@ -215,16 +216,17 @@ void VideoItem::Present(const Frame &frame)
                 full = true;
             }
         }
-
-        size_changed = QSize(frame_w_.load(), frame_h_.load()) != frame.Size();
-        PendingFrame entry;
-        entry.frame = frame;
-        entry.arrive_us = arrival.now_us;
-        entry.trace = trace;
-        pending_.Push(entry);
-        frame_w_.store(frame.Size().width());
-        frame_h_.store(frame.Size().height());
     }
+
+    size_changed = QSize(frame_w_.load(), frame_h_.load()) != frame.Size();
+    PendingFrame entry;
+    entry.frame = frame;
+    entry.arrive_us = arrival.now_us;
+    entry.trace = trace;
+    pending_.Push(entry);
+    frame_w_.store(frame.Size().width());
+    frame_h_.store(frame.Size().height());
+
     probe_->MarkArrived();
     probe_->OnQueueDepth(static_cast<int>(pending_.Size()));                                    // 队列水位
     probe_->OnVideoPts(frame.PtsUs());                                                          // 设备端出帧节奏
