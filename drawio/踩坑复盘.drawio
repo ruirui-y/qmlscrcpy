@@ -1,0 +1,454 @@
+<mxfile host="Electron" pages="8">
+  <diagram id="evo1" name="5-渲染延迟·四个假设三个错">
+    <mxGraphModel>
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" value="渲染延迟：7.1ms → 3.8ms → 1.9ms，中间四个假设错了三个" style="text;html=1;fontSize=15;fontStyle=1;align=left;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="40" y="10" width="720" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="3" value="观测手段（左）与嫌疑人排查（中）是两条并行的线：先有可信的尺子，才量得出谁是真凶" style="text;html=1;fontSize=11;fontColor=#666666;align=left;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="40" y="38" width="720" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="4" value="① 起点 7.1ms&#xa;QCursor 轮询等待 + 全局平均计数器" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#eef2f7;strokeColor=#8a94a6;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="40" y="65" width="215" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="5" value="② 观测版1：每秒平均&#xa;0.3ms 的帧和 6ms 的帧被糊成「稳定 5ms」，于是得出「固定延迟」这个错结论" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fde8e8;strokeColor=#c0504d;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="40" y="160" width="215" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="6" value="③ 观测版2：只打最近一帧&#xa;字段不同步更新，同一行里混着两帧的数" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fde8e8;strokeColor=#c0504d;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="40" y="265" width="215" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="7" value="④ 观测版3：FrameTrace 跟着帧走&#xa;一行里九个数字属于同一帧 ← 第一次可信" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e2f0d9;strokeColor=#4f7a28;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="40" y="360" width="215" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="8" value="嫌疑人 1：8ms 轮询定时器&#xa;→ 删掉，延迟没变" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fde8e8;strokeColor=#c0504d;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="285" y="65" width="235" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="9" value="嫌疑人 2：日志写盘&#xa;→ 实测 0.3ms，不是主因" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fde8e8;strokeColor=#c0504d;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="285" y="133" width="235" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="10" value="嫌疑人 3：重绘请求被合并&#xa;→ 恒为 1 次，根本不存在" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fde8e8;strokeColor=#c0504d;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="285" y="201" width="235" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="11" value="嫌疑人 4：windows 循环省下的 2ms&#xa;→ 后来被作废：那 2ms 是 requestUpdate 余量，&#xa;   两种循环都有，不是 windows 独有" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#bf9000;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="285" y="269" width="235" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="12" value="三组对照实验&#xa;threaded 7.08ms&#xa;basic 7ms 量级&#xa;windows 3.78ms" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="285" y="352" width="235" height="93" as="geometry" />
+        </mxCell>
+        <mxCell id="13" value="最终答案&#xa;&#xa;默认 threaded + QT_QPA_UPDATE_IDLE_TIME=0&#xa;总延迟中位 1.9~2.4ms&#xa;唤醒 0.11ms" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e2f0d9;strokeColor=#4f7a28;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="545" y="65" width="215" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="14" value="为什么不是 basic + IDLE=0&#xa;那条是 1.69ms，更快，但静止画面 CPU 跑到 18.4%，不选" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="545" y="195" width="215" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="15" value="还有 2ms 拿不到，在哪&#xa;&#xa;换到 windows 循环后剩 3.7ms，再拆出&#xa;GUI → 渲染线程唤醒 = 1.95ms&#xa;Qt 同步前准备 = 0.01ms&#xa;&#xa;翻 Qt 私有头 qsgwindowsrenderloop_p.h：&#xa;update() 只置标志，真正开画由定时器触发" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="545" y="280" width="215" height="180" as="geometry" />
+        </mxCell>
+        <mxCell id="16" value="教训：平均值会把双峰抹成「稳定」，逐帧同帧才是唯一可信的观测。这一阶段连着被自己编的指标骗了两次。" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#bf9000;align=left;verticalAlign=middle;spacingLeft=8;fontSize=12;" vertex="1" parent="1">
+          <mxGeometry x="40" y="465" width="720" height="50" as="geometry" />
+        </mxCell>
+        <mxCell id="17" value="Qt 6.8 只剩 basic 和 threaded 两种循环（windows 是 Qt 5 独有），升级 Qt 6 反而没有这条捷径" style="text;html=1;fontSize=10;fontColor=#c0504d;align=left;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="40" y="522" width="720" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="18" value="" style="endArrow=block;html=1;strokeColor=#8a94a6;" edge="1" parent="1" source="4" target="5">
+          <mxGeometry relative="1" as="geometry" />
+          <mxGeometry />
+        </mxCell>
+        <mxCell id="19" value="" style="endArrow=block;html=1;strokeColor=#8a94a6;" edge="1" parent="1" source="5" target="6">
+          <mxGeometry relative="1" as="geometry" />
+          <mxGeometry />
+        </mxCell>
+        <mxCell id="20" value="" style="endArrow=block;html=1;strokeColor=#8a94a6;" edge="1" parent="1" source="6" target="7">
+          <mxGeometry relative="1" as="geometry" />
+          <mxGeometry />
+        </mxCell>
+        <mxCell id="21" value="" style="endArrow=block;html=1;strokeColor=#4f7a28;strokeWidth=2;edgeStyle=orthogonalEdgeStyle;exitX=1;exitY=0.11765;exitDx=0;exitDy=0;entryX=0.06977;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="7" target="13">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint y="370" x="270" />
+              <mxPoint y="40" x="270" />
+              <mxPoint y="40" x="560" />
+            </Array>
+          </mxGeometry>
+          <mxGeometry />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="evo2" name="6-零拷贝·D3D11三次撞墙">
+    <mxGraphModel>
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" value="零拷贝：D3D11 上连撞三次墙，换 D3D12 才通" style="text;html=1;fontSize=15;fontStyle=1;align=left;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="40" y="10" width="720" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="3" value="D3D11 时代的画质瓶颈：每帧 6.2ms 全花在两趟多余的搬运上" style="text;html=1;fontSize=11;fontColor=#666666;align=left;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="40" y="38" width="720" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="4" value="解码纹理" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="40" y="65" width="100" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="5" value="拷到暂存纹理" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fde8e8;strokeColor=#c0504d;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="160" y="65" width="100" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="6" value="Map 读回内存" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fde8e8;strokeColor=#c0504d;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="280" y="65" width="100" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="7" value="glTexImage2D 上传" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fde8e8;strokeColor=#c0504d;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="400" y="65" width="100" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="8" value="GL 着色器上屏" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="520" y="65" width="100" height="45" as="geometry" />
+        </mxCell>
+        <mxCell id="9" value="▼ 4.7ms" style="text;html=1;fontSize=10;fontColor=#c0504d;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="160" y="115" width="100" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="10" value="▼ 0.5ms" style="text;html=1;fontSize=10;fontColor=#c0504d;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="280" y="115" width="100" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="11" value="红色三段全是多余的&#xa;一共 6.2ms / 帧" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fde8e8;strokeColor=#c0504d;align=center;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="650" y="65" width="115" height="55" as="geometry" />
+        </mxCell>
+        <mxCell id="12" value="撞墙 1：视频线程做 VideoProcessor 转色&#xa;崩溃：nvwgf2umx.dll 里 0xC0000005（崩在驱动内部线程，不是空指针）&#xa;根因：视频线程和渲染线程共用同一个 D3D11 即时上下文" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fde8e8;strokeColor=#c0504d;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="40" y="148" width="370" height="85" as="geometry" />
+        </mxCell>
+        <mxCell id="13" value="撞墙 2：挪到渲染线程做转色&#xa;崩溃：Device loss detected in Present()，画面停在第一帧&#xa;根因：VideoProcessorBlt 插进 Qt RHI 正在录制的即时上下文&#xa;      → GPU 命令流损坏 → TDR" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fde8e8;strokeColor=#c0504d;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="40" y="243" width="370" height="95" as="geometry" />
+        </mxCell>
+        <mxCell id="14" value="撞墙 3：加帧序号 + 纹理缓存 + keep_alive&#xa;结果：一个都没解决问题&#xa;根因：这三样都不是「上下文冲突」的解" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fde8e8;strokeColor=#c0504d;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="40" y="348" width="370" height="75" as="geometry" />
+        </mxCell>
+        <mxCell id="15" value="结论（D3D11 判死刑）&#xa;&#xa;D3D11 一个设备只有一个即时上下文，&#xa;Qt RHI 占着它，没有「借用」机制。&#xa;当前架构下零拷贝走不通。" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cbad;strokeColor=#c0504d;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="435" y="148" width="330" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="16" value="为什么 spike 值得先做&#xa;&#xa;唯一未知数是「RHI 能不能包住外部创建的纹理」。&#xa;120 行、两次运行就定死：能，但格式必须严格对齐&#xa;（B8G8R8A8_UNORM 换成 R8G8B8A8_UNORM 才返回 true）。&#xa;先问「能不能」，再问「怎么做得快」。" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="435" y="270" width="330" height="110" as="geometry" />
+        </mxCell>
+        <mxCell id="17" value="换 D3D12 为什么就过了" style="text;html=1;fontSize=12;fontStyle=1;align=left;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="40" y="435" width="720" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="18" value="D3D12 不给「设备级即时上下文」这种东西：转色用我们自己的命令队列和围栏，&#xa;和 Qt RHI 的队列并列而不是抢同一个。解码侧 d3d12va 共享同一个 D3D12 设备，&#xa;输出的 AVFrame 里是 ID3D12Resource（不是像素数组），帧只在显存里躺着。&#xa;&#xa;上屏帧率演进：d3d11va + 读回 76 → d3d12va + 读回 83 → 零拷贝 110" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e2f0d9;strokeColor=#4f7a28;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="40" y="460" width="720" height="95" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="evo3" name="7-三条崩溃·修前两次都没修好">
+    <mxGraphModel>
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" value="三条崩溃：前两次修法都对，但都不是真凶" style="text;html=1;fontSize=15;fontStyle=1;align=left;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="40" y="10" width="720" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="3" value="三条栈长得像同一个病，实际是三个独立根因。P56 的三层修复上线后仍然崩，才逼出 P62 的真凶。" style="text;html=1;fontSize=11;fontColor=#666666;align=left;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="40" y="42" width="720" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="4" value="P45　关窗后进程不退（60 秒+）" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;align=left;verticalAlign=middle;spacingLeft=8;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="78" width="230" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="5" value="现象：窗口消失、画面停了，进程赖着；关命令行窗口才走（等于 TerminateProcess）&#xa;&#xa;排除：不连设备、不建投屏窗，一样卡 → 和视频管线无关&#xa;&#xa;定位：日志最后一行是 [rhi] 渲染器销毁 活着 0，之后 60 秒一行都没有，19 个线程全在等&#xa;&#xa;根因：卡在 main() 返回时的 C++ 栈对象析构：QQmlApplicationEngine → 场景图 → RHI → 渲染线程 join&#xa;&#xa;修法：CleanupOnExit() 之后调 ::ExitProcess(exit_code)（会跑 DLL_PROCESS_DETACH，只跳过栈析构）&#xa;&#xa;结果：关窗到进程消失 3.0 秒" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#999999;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="40" y="108" width="230" height="310" as="geometry" />
+        </mxCell>
+        <mxCell id="6" value="P56　断开连接 use-after-free" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;align=left;verticalAlign=middle;spacingLeft=8;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="285" y="78" width="230" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="7" value="栈：Frame::~Frame → WrapHardwareFrame&#xa;的 deleter（av_frame_free）&#xa;&#xa;第一层误判：以为是释放顺序问题&#xa;&#xa;查到的事实：VideoItem::Clear() 从头到尾&#xa;没有任何调用点（grep 只有定义本身）&#xa;→ 断开时队列里 1~2 帧、渲染线程手里&#xa;那 1 帧都还活着&#xa;&#xa;修法三层：&#xa;① TearDown 补 Clear()&#xa;② drop_held_frame_ 标志 + update()，&#xa;   逼渲染线程放掉 native_frame_&#xa;③ live_hw_frames_ 计数，Close 等归零&#xa;   最多 800ms&#xa;&#xa;结果：仍然崩 → 根因不是生命周期" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#bf9000;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="285" y="108" width="230" height="310" as="geometry" />
+        </mxCell>
+        <mxCell id="8" value="P62　帧队列重复释放（真凶）" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e2f0d9;strokeColor=#4f7a28;align=left;verticalAlign=middle;spacingLeft=8;fontSize=12;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="530" y="78" width="230" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="9" value="现象：播放中十几分钟随机崩一次，栈永远同一行&#xa;&#xa;被证伪：生命周期（等 800ms 无效）、断开重连（崩时设备一直活着）、地址复用&#xa;&#xa;真凶：队列有两处 Pop&#xa;· Present()（解码线程，队列满时替消费者丢旧帧）&#xa;· TakePendingFrame()（渲染线程）&#xa;SPSC 队列被两个消费者用 → 同一格被 move 两次；MSVC 移动构造只复制两个指针、不加引用计数 → 两个持有者、计数 1&#xa;&#xa;修法：加 std::mutex（P63 收窄成只锁「丢旧帧」，入队不锁）。没选 SPMC：真正取帧的只有渲染线程&#xa;&#xa;结果：连跑 1 小时以上无复现" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#999999;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="530" y="108" width="230" height="310" as="geometry" />
+        </mxCell>
+        <mxCell id="10" value="关键证据链：把「像」变成「是」的三步" style="text;html=1;fontSize=12;fontStyle=1;align=left;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="40" y="412" width="720" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="11" value="① [hw] 日志对账&#xa;make 0x275298ca100 一次，free 两次，&#xa;同一毫秒、两个线程，两行的「在飞」都&#xa;打印 3 —— 两次 deleter 都在 fetch_sub&#xa;之前打印，是真并发。整份 30MB 日志里，&#xa;只有这一个地址 free 比 make 多 1 次。" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="40" y="440" width="350" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="12" value="② 按线程认身份&#xa;t9dc0 = 解码线程（129487 次 make）&#xa;t9d28 = 渲染线程（0 make、49168 free）&#xa;之前把 t9d28 误标成 GUI 线程，是错的&#xa;—— 一行误标会带偏整轮排查。" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="410" y="440" width="350" height="105" as="geometry" />
+        </mxCell>
+        <mxCell id="13" value="③ 最小复现程序（.refs/spmove_test，不入库）：手写同构 mini shared_ptr，把四步摆出来 —— 并发 move → 两持有者一计数；解码线程先析构 → 对象和控制块被释放；SyncNativeFrame 复制 → 对野控制块 +1；局部 frame 在 277 行析构 → 计数回到 0 → 删除器第二次跑 → 重复释放。这就是「为什么固定崩在 277 行」的答案：这对 +1/-1 的终点。" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e2f0d9;strokeColor=#4f7a28;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="40" y="558" width="720" height="90" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="evo4" name="8-音频·一路的坑">
+    <mxGraphModel>
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" value="音频转发：从「有声」到「偏差 62ms」，中间踩了五个坑" style="text;html=1;fontSize=15;fontStyle=1;align=left;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="40" y="10" width="1150" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="3" value="按发生顺序排，每一步都标「现象 → 根因 → 怎么改」，数字都是当次实测。最贵的一课是 waitForReadyRead 的语义。" style="text;html=1;fontSize=11;fontColor=#666666;align=left;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="40" y="38" width="1150" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="4" value="坑 1　读包被限速到 ~20 包/秒" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fde8e8;strokeColor=#c0504d;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="70" width="380" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="5" value="现象：解码对数对了，但每秒只覆盖 0.34~0.44 秒的媒体时间。手机上一直在放歌，可以排除静音&#xa;&#xa;查一层：socket 里还压着多少字节&#xa;17889 → 28268 → 40626 → 52972 → 61763（每秒涨 10KB）&#xa;发送端满速在发（≈16KB/s = 128kbps，正好是配的码率），积压在我们这边&#xa;&#xa;再查一层：读包和解码各占多少&#xa;[audio] 耗时：读 1036 ms，解码 1 ms&#xa;&#xa;根因：waitForReadyRead(200) 只在新数据到达时立刻返回。接收缓存里已经压着几万字节它也照样睡满 200ms —— 被限速成「来一包处理一包」&#xa;&#xa;修法：先看 bytesAvailable()，有货就不等&#xa;if (socket-&gt;bytesAvailable() == 0 &amp;&amp; !socket-&gt;waitForReadyRead(200))&#xa;&#xa;改前 14~22 包/秒、280~440ms 媒体/秒、积压 +10KB/秒、解码 1ms&#xa;改后 52~66 包/秒、1000~1080ms 媒体/秒、积压 0、解码 3ms" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#999999;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="40" y="100" width="380" height="320" as="geometry" />
+        </mxCell>
+        <mxCell id="6" value="坑 2　audio_pts 恒为 0" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fde8e8;strokeColor=#c0504d;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="440" y="70" width="380" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="7" value="现象：[sync] 里音频 PTS 一直是 0，视频 PTS 正常涨&#xa;&#xa;在分桶统计里它只是一句「100% 落在 &gt;100ms」，看着像同步没调好；把首帧原始值打出来才看见 audio_pts=0&#xa;&#xa;根因：AudioReader::run() 里还留着一句局部的&#xa;AudioOutput output;&#xa;它遮蔽了成员 output_ —— 启动的是它、写的却是成员（ring 没初始化，Write 直接返回）。数据全进了一个函数结束就死的临时对象&#xa;&#xa;修法：删掉局部变量，改用成员 output_.Start()&#xa;&#xa;教训：分桶统计看不见「没数据」和「数据错」的区别。探针必须同时打首末原始值，不能只打汇总。" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#999999;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="440" y="100" width="380" height="320" as="geometry" />
+        </mxCell>
+        <mxCell id="8" value="坑 3　缓冲水位钉死在 400ms" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fde8e8;strokeColor=#c0504d;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="840" y="70" width="380" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="9" value="现象：声画偏差一直是 270ms，怎么调都不降 —— 偏差几乎等于音频水位&#xa;&#xa;第一版：缓冲满了才丢最旧的。收包和消费速度不可能严格相等，水位被永久顶在上限&#xa;改前：缓冲 390 → 400 → 400 → 400 ms（顶死）&#xa;&#xa;第二版：超过「目标 + 余量」就裁回目标&#xa;改后：240 → 290 → 250 → 260 ms（稳定，欠载 0）&#xa;&#xa;第三版（选了 B 方案）：目标 200→50ms、余量 100→40ms，消费者侧 Skip 裁最旧&#xa;实测水位 60~70ms，欠载 0&#xa;声画偏差 268~275ms → 61~63ms" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#999999;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="840" y="100" width="380" height="320" as="geometry" />
+        </mxCell>
+        <mxCell id="10" value="坑 4　「压音频缓冲」还是「让视频排队等音频」&#xa;&#xa;A 视频排队等音频：Δ 能进 40ms 内，但画面整体慢 270ms，拖窗口、点击反馈明显变钝&#xa;B 压音频缓冲：Δ 降到 60~70ms，代价是抗抖动余量变薄&#xa;&#xa;用户明确不肯为顺滑牺牲手感：「因为有交互功能延迟的话很明显的 我不想牺牲手感」—— 投屏要拿来操作，画面钝 270ms 比声音晚 270ms 难受得多，所以选 B。&#xa;&#xa;风险记账：压到 50/40 后抗抖动只剩 3 个引擎周期，弱网要重点看欠载；弱网长跑没做过。" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#bf9000;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="40" y="440" width="580" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="11" value="坑 5　四个小的，但每个都卡了半轮&#xa;&#xa;① AudioDecoder::Decode 签名没跟着头文件改（加了 pcm_out）→ 编译报 13 个错&#xa;② AudioOutput::Impl 声明在 private 区，播放线程（匿名命名空间的类）访问不到；PacketMark 要写全限定名&#xa;③ 缺 swresample 链接：swr_init / swr_convert 未解析（安装包本来带这个 DLL，avcodec 依赖它）&#xa;④ [regex]::Replace 第四个参数是 RegexOptions 不是「替换次数」，预处理脚本把 include 插了三遍&#xa;&#xa;修法：② Impl 挪到 public；③ cmake/Ffmpeg.cmake 补 swresample" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f5f5f5;strokeColor=#999999;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="640" y="440" width="580" height="160" as="geometry" />
+        </mxCell>
+        <mxCell id="12" value="做对了的一件事：先测再改；顺手把探针和日志都归位" style="text;html=1;fontSize=12;fontStyle=1;align=left;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="40" y="620" width="1150" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="13" value="改缓冲策略之前先加 [sync] 探针（QS_TRACE_SYNC=1），把「声画到底差多少」量出来：Δ = 视频 PTS − 音频 PTS，分桶 &lt;40 / 40~100 / &gt;100ms。量出来才知道是 270ms（25 秒 18 个窗口全部落在 244~275ms），不是「感觉有点不同步」；改完再量：平均 62ms、欠载 0。用户当时的质疑是对的：「我刷视频也感觉不出来呀 你是从哪里得到的数据？」—— 没有探针就只能靠猜。&#xa;&#xa;顺带两件整理：① 探针拆分 —— decode_probe 改名 video_decode_probe（VideoDecodeProbe），新增 audio_decode_probe（AudioDecodeProbe），audio_reader.cpp 234 → 170 行，run() 只剩「读包 → 解码 → 写环形缓冲」三步；② 流层 12 处裸 qInfo/qWarning 全改 qCInfo(lcStream)/qCWarning(lcStream)，日志分类列从 default 变成 qsc.stream，才能在几万行日志里按模块筛。" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#e2f0d9;strokeColor=#4f7a28;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="40" y="648" width="1150" height="115" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="evo5" name="9-连接与画质·踩坑与三档实测">
+    <mxGraphModel>
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" value="连接与画质：无线卡死、认错 IP、三档分辨率的实测取舍" style="text;html=1;fontSize=15;fontStyle=1;align=left;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="40" y="10" width="760" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="3" value="上：连接阶段的两个坑（卡死 / 抓错 IP、界面好了其实没通）；下：画质该给多少的实测答案与其余踩坑" style="text;html=1;fontSize=11;fontColor=#666666;align=left;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="40" y="42" width="760" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="4" value="坑 A　切无线卡死 + 抓错 IP" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fde8e8;strokeColor=#c0504d;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="65" width="360" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="5" value="现象：点「切换无线」界面卡住不动（未响应）；连上了但画面永远不来&#xa;&#xa;第一版错误假设：认 wifi 网卡的接口名（wlan / Wi-Fi）—— 用户机器上接口名不叫这个，根本筛不出来&#xa;&#xa;第二版：取 ip route 里第一个 src —— 拿到蜂窝 10.33.61.144，因为 10.33.61.128/27 dev rmnet_data3 排在 wifi 192.168.31.0/24 dev wlan0 之前&#xa;&#xa;第三版：枚举所有候选 + 按本机网段筛（SameLan24 比前三个字节）+ 逐个试&#xa;&#xa;为什么必须这么改：手机会同时挂蜂窝地址（比如 10.11.166.178 在 rmnet_data1 上），按接口名筛不掉，按网段一筛就掉&#xa;&#xa;卡死的真因：五步全在 GUI 线程跑（adb tcpip 5555 会重启 adbd，最坏 40 秒）。丢进 QThread::create 里跑，再用 QMetaObject::invokeMethod(QueuedConnection) 回主线程就通顺了&#xa;&#xa;另一个坑：adb connect 失败时退出码也可能是 0，必须同时判 Ok() 和输出里没有 failed" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#999999;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="40" y="93" width="360" height="310" as="geometry" />
+        </mxCell>
+        <mxCell id="6" value="坑 B　界面看起来好了，其实没通" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fde8e8;strokeColor=#c0504d;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="420" y="65" width="380" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="7" value="现象：日志正常、按钮变绿，画面全黑&#xa;&#xa;三条独立的握手时序问题叠在一起：&#xa;① 投屏窗在 connected 之前就显示了&#xa;② 信号早于控制器的 connect 建立（信号已经发了，槽还没接上）&#xa;③ 解码器早于渲染后端创建（设备还不存在）&#xa;&#xa;修法：&#xa;· 窗口只在 connected 后显示&#xa;· 信号 connect 掰到 start 之前&#xa;· 读线程开头轮询等设备，最多 500ms，等到再开解码器&#xa;&#xa;同类教训（音频握手）：第一次按固定顺序等第二条 socket → 超时。改成「看这条新连接后面还有没有数据」来分类。音频 socket 开头是 4 字节编码器 FourCC（opus，第一个字节 0x6f），之后 12 字节头包流和视频同一套；PTS 单位是微秒（差值 372357 = 372ms，对得上 20 包 × 18ms）。配置包 19 字节，开头是 OpusHead，每包 960 样本 = 20ms" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#ffffff;strokeColor=#999999;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=10;" vertex="1" parent="1">
+          <mxGeometry x="420" y="93" width="380" height="310" as="geometry" />
+        </mxCell>
+        <mxCell id="8" value="分辨率实测（抖音首页，每 3 秒滑动一次，同一台机器同一次测量）" style="text;html=1;fontSize=12;fontStyle=1;align=left;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="40" y="420" width="760" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="9" value="max_size" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="440" width="110" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="10" value="实际分辨率" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="150" y="440" width="150" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="11" value="单帧耗时" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="300" y="440" width="120" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="12" value="结论" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="420" y="440" width="380" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="13" value="0（原生）" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="40" y="466" width="110" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="14" value="1264×2780" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="150" y="466" width="150" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="15" value="1858 us" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="300" y="466" width="120" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="16" value="最清晰，CPU 最贵（一帧 NV12 就是 5.27MB）" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="420" y="466" width="380" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="17" value="1920" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="40" y="492" width="110" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="18" value="1080×2376" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="150" y="492" width="150" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="19" value="1132 us" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="300" y="492" width="120" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="20" value="有线可选" style="rounded=0;whiteSpace=wrap;html=1;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="420" y="492" width="380" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="21" value="1440" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e2f0d9;strokeColor=#4f7a28;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="518" width="110" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="22" value="720×1651" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e2f0d9;strokeColor=#4f7a28;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="150" y="518" width="150" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="23" value="781 us" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e2f0d9;strokeColor=#4f7a28;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="300" y="518" width="120" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="24" value="▼ 有线推荐：清晰度和耗时的拐点" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e2f0d9;strokeColor=#4f7a28;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="420" y="518" width="380" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="25" value="1080" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e2f0d9;strokeColor=#4f7a28;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="40" y="544" width="110" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="26" value="540×1170" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e2f0d9;strokeColor=#4f7a28;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="150" y="544" width="150" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="27" value="652 us" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e2f0d9;strokeColor=#4f7a28;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="300" y="544" width="120" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="28" value="▼ 无线推荐：带宽和耗时都留余量" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#e2f0d9;strokeColor=#4f7a28;fontSize=11;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="420" y="544" width="380" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="29" value="队列深度实测（按住空白处连续触发，三档对比）+ 日常 30 秒采样" style="text;html=1;fontSize=12;fontStyle=1;align=left;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="40" y="585" width="760" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="30" value="深度 0（只留最新一帧）：丢 14.5%，操作延迟 1.5~2.5ms　← 手感党首选&#xa;深度 2（推荐）：丢 7.1%，最大延迟 12ms&#xa;深度 4：丢 6.7%，最大延迟 39.6ms　← 丢帧只少 0.4 个百分点，延迟翻三倍，不值&#xa;&#xa;口径：深度不含渲染线程手里那帧。深度 2 = 流水线最多 3 帧，最坏约 3 × 8.33 ≈ 25ms（实测最大 12ms）&#xa;日常 30 秒采样（36 个窗口）：丢帧合计 43 / 到达约 2400 → 1.8%；「画完未交换」约 280 → 12%（这是 Qt 合并交换，不是丢帧）；队列峰值除首窗全为 2&#xa;&#xa;两个测量坑：① 日志没删干净会静默把窗口数刷大（出现过「22 秒 64 个窗口」）② limit = 0 时 pending 的 size 大于等于 limit 恒真，对空 deque 弹首就是崩" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#bf9000;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=11;" vertex="1" parent="1">
+          <mxGeometry x="40" y="612" width="760" height="178" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="evo6" name="10-硬解读回·5ms里只有0.6ms是拷贝">
+    <mxGraphModel dx="1666" dy="808" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1220" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="3" value="硬解读回：5ms 里只有 0.6ms 是拷贝，1.5ms 在等 GPU 排队" style="text;html=1;fontSize=15;fontStyle=1;align=left;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="40" y="10" width="1140" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="4" value="一帧 3.3ms = 准备 0.01ms + 等 Map 2.1ms（0.6 拷贝 + 1.5 等队列排空）+ 读 0.9ms。三个假设都测过，全是错的。" style="text;html=1;fontSize=11;fontColor=#666666;align=left;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="40" y="44" width="1140" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="5" value="概念先捋清：AVFrame 不装像素" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;fontStyle=1;fillColor=#e3eefc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="40" y="80" width="540" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="6" value="AVFrame = 尺寸 + 像素格式 + 若干指针 + 行跨度 linesize。它只是运货单。&#xa;&#xa;软解 data[0] = Y 平面指针（内存）&#xa;硬解 data[0] = ID3D11Texture2D*（显存）&#xa;硬解 data[1] = 切片号整数，不是指针 ← 最容易误解的一条&#xa;&#xa;为什么叫「二维纹理」却当数组用：&#xa;  ID3D11Texture2D  Format=NV12  Width=1264  Height=2780&#xa;  ArraySize=16 ← 这个字段让它成为切片数组，但类型名不变&#xa;&#xa;DPB（解码帧池）= 一块 ArraySize=N 的 NV12 纹理，每个切片一帧。&#xa;要 N 张是因为 P/B 帧要参考前面解出来的帧。FFmpeg 在 avcodec_open2 里自己 CreateTexture2D，&#xa;我们看不到那行代码，也改不了池子的 Usage / BindFlags。&#xa;&#xa;三种纹理用法互斥 → 所以必须有 staging 中转：&#xa;  DEFAULT  能解码能 GPU 读写，CPU 不能 Map&#xa;  STAGING  CPU 能 Map，不能解码（BindFlags 必须 0）&#xa;  DYNAMIC  只能写，不能解码&#xa;「解码器可写」和「CPU 可读」在 D3D11 里互斥，这不是实现选择，是硬约束。" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=10;fillColor=#ffffff;strokeColor=#999999;" vertex="1" parent="1">
+          <mxGeometry x="40" y="110" width="540" height="340" as="geometry" />
+        </mxCell>
+        <mxCell id="7" value="第一版测量：4.9ms 拆成三段" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;fontStyle=1;fillColor=#e3eefc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="610" y="80" width="570" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="8" value="t0 CopySubresourceRegion 之前 → t1 之后 → t1b QByteArray 分配之后 → t2 Map 之后 → t3 memcpy 之后&#xa;&#xa;  准备（拷贝 + 分配）   0.86~0.95 ms&#xa;  等 Map                1.3 → 3.0 ms（递增，很可疑）&#xa;  读（memcpy 出来）     0.87~1.16 ms&#xa;&#xa;反推带宽：5.27MB ÷ 3.0ms ≈ 1.76 GB/s&#xa;1264×2780 NV12 = Y 3.51MB + UV 1.76MB = 5.27MB/帧&#xa;&#xa;为什么带宽这么低？只有两条可能：&#xa;  a) 拷贝本身慢（PCIe 链路 / 省电降档）&#xa;  b) 我在等别人的活干完（GPU 队列里还压着解码命令）&#xa;下面三个假设都在试着排除 b，全不成立，说明是 a。" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=10;fillColor=#ffffff;strokeColor=#999999;" vertex="1" parent="1">
+          <mxGeometry x="610" y="110" width="570" height="340" as="geometry" />
+        </mxCell>
+        <mxCell id="9" value="三个假设，实测全部不成立" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;fontStyle=1;fillColor=#fde8e8;strokeColor=#c0504d;" vertex="1" parent="1">
+          <mxGeometry x="40" y="470" width="560" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="10" value="假设 ①　socket 里积压着包，读循环拖慢了解码&#xa;  验证：1100 次循环里 989 次残留 0 包（89.9%），socket 未读字节全程 0&#xa;  结论：不成立。读取侧是干净的。&#xa;&#xa;假设 ②　拷贝命令排在解码命令后面，在等解码&#xa;  验证：把 DrainFrames 移到 send_packet 之前，等 Map 时间仍 1.4 → 3.8ms，还多了一帧延迟&#xa;  结论：不成立。不是顺序问题。&#xa;&#xa;假设 ③　驱动在攒命令，没提交就不干&#xa;  验证：Map 前加 Flush()，三次 × 20 秒&#xa;  结论：不成立。等 Map 依旧 1.35 → 3.0ms。&#xa;&#xa;顺手做的一个小优化（不是根因）：QByteArray(size, Qt::Uninitialized) 省 0.4ms ——&#xa;原来预估能省 1.2ms，实际只有 0.4ms，因为 memset 本来就很快，是我高估了。" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=10;fillColor=#ffffff;strokeColor=#999999;" vertex="1" parent="1">
+          <mxGeometry x="40" y="498" width="560" height="250" as="geometry" />
+        </mxCell>
+        <mxCell id="11" value="定位一：PCIe 在省电，显卡降到 Gen1 + 255MHz" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;fontStyle=1;fillColor=#e8f3e4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="620" y="470" width="560" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="12" value="查 GPU 状态：&#xa;  pcie.link.gen.max = 4   但要看的那个字段 current = 1&#xa;  图形时钟 255MHz（很低）&#xa;  GPU 利用率 16%&#xa;&#xa;也就是说链路协商成了 Gen1，带宽上限差了一个数量级。&#xa;&#xa;修法：NVIDIA 控制面板 → 管理 3D 设置 → 程序设置 →&#xa;     选 QmlScrcpy.exe → 电源管理模式 = 「最高性能优先」&#xa;&#xa;&quot;等 Map 2.1ms&quot; 从「1.3 → 3.0 递增」变成「1.30 稳定」&#xa;合计 4.9ms → 3.4ms&#xa;&#xa;但也只把第一段讲清楚了，还没解释「为什么一次 5.27MB 的拷贝要 1.5ms 之外还多等 1.5ms」。" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=10;fillColor=#ffffff;strokeColor=#999999;" vertex="1" parent="1">
+          <mxGeometry x="620" y="498" width="560" height="250" as="geometry" />
+        </mxCell>
+        <mxCell id="13" value="定位二：三个实验证明 Map 等的是「GPU 队列排空」，不是「这次拷贝完成」" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;fontStyle=1;fillColor=#e8f3e4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="40" y="764" width="560" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="14" value="实验 A　同样的普通 NV12 纹理做纯拷贝基准&#xa;  提交 1us / 等 Map 497us / 折算 10 GB/s —— 比 DPB 那条路快 6 倍，说明 DPB 纹理确实慢&#xa;&#xa;实验 B　两步拷贝（tiled → 普通纹理 → staging），避开 tiled 布局&#xa;  等 Map 2143us，和单步一模一样 → 不是 tiled 布局的锅&#xa;&#xa;实验 C　在 send 和 drain 之间插 msleep(60)，让 GPU 空闲下来&#xa;  正常投递（60ms 延迟）：准备 8us / 等 Map 2147us / 读 911us&#xa;  空闲后投递（60ms 延迟）：准备 18us / 等 Map 595~657us / 读 817~921us&#xa;  同一个操作，只因为 GPU 队列空不空，等的部分差 3 倍多 → 就是在等队列排空&#xa;&#xa;结论：2.1ms = 0.6ms 真实拷贝 + 1.5ms 等 GPU 队列排空。&#xa;Map 的同步粒度是「GPU 队列排空」这个粗粒度事件，不是「我这次的拷贝完成」这个细粒度事件。&#xa;这解释了为什么 Flush() 没用：Flush 只是提交，等的是完成。" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=10;fillColor=#ffffff;strokeColor=#999999;" vertex="1" parent="1">
+          <mxGeometry x="40" y="792" width="560" height="250" as="geometry" />
+        </mxCell>
+        <mxCell id="15" value="加了缓冲池，总账没变 —— 但知道了钱花在哪" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;fontStyle=1;fillColor=#e8f3e4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="620" y="764" width="560" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="16" value="FrameBufferPool：池里有就复用，没有才 new；归还上限 3 个。&#xa;Frame 带 shared_ptr&lt;QByteArray&gt; + 自定义 deleter 归还，&#xa;deleter 捕获 pool 的 shared_ptr，避免解码器先析构导致悬空。&#xa;&#xa;  准备（拷贝 + 分配）  0.83 → 0.009 ms&#xa;  等 Map               1.30 → 2.11 ms&#xa;  读（memcpy）         0.99 → 0.90 ms&#xa;  合计                 3.4 → 3.3 ms&#xa;&#xa;为什么省了 0.8ms 的 malloc，总账只降 0.1ms？&#xa;因为之前的 malloc 和 GPU 拷贝本来就是重叠的：&#xa;省掉 malloc 之后线程没别的事可干，那段时间直接还给了「等 Map」。&#xa;&#xa;这就是「优化前先量」的价值：凭直觉会以为省了 0.8ms 就该快 0.8ms。" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=10;fillColor=#ffffff;strokeColor=#999999;" vertex="1" parent="1">
+          <mxGeometry x="620" y="792" width="560" height="250" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="evo7" name="11-读取循环·省掉的三次内存动作">
+    <mxGraphModel dx="1666" dy="808" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1220" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="3" value="读取循环：三处白做，省下来的时间测不出帧率变化" style="text;html=1;fontSize=15;fontStyle=1;align=left;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="40" y="10" width="1140" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="4" value="这条循环每秒跑 120 次，每次都在做不必要的内存操作。改完指标没变 —— 真实结论就该这么写。" style="text;html=1;fontSize=11;fontColor=#666666;align=left;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="40" y="44" width="1140" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="5" value="三处白做" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;fontStyle=1;fillColor=#fde8e8;strokeColor=#c0504d;" vertex="1" parent="1">
+          <mxGeometry x="40" y="80" width="540" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="6" value="① buffer.mid(12, len) —— 为了把负载交给解码器，先分配一份完整副本&#xa;   5.27MB 的帧，每帧一次 malloc + memcpy&#xa;&#xa;② buffer.remove(0, 12 + len) —— 把已消费的字节从缓冲区前面挪走&#xa;   底层是 memmove，剩下的字节要整体往前搬&#xa;&#xa;③ H264Decoder::Push 里又 memcpy 一次进 AVPacket&#xa;   （这一次省不掉：FFmpeg 要求 64 字节尾部 padding，&#xa;    而且 AVPacket 的生命周期由解码器管）&#xa;&#xa;三处加起来：每帧多一次 5.27MB 分配、一次 5.27MB 搬运、&#xa;一次 remove 之后的剩余字节搬家。" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=10;fillColor=#ffffff;strokeColor=#999999;" vertex="1" parent="1">
+          <mxGeometry x="40" y="110" width="540" height="250" as="geometry" />
+        </mxCell>
+        <mxCell id="7" value="改法" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;fontStyle=1;fillColor=#e8f3e4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="610" y="80" width="570" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="8" value="① 用读偏移代替 mid&#xa;   int read_pos 记录「下一次从哪里开始解析」&#xa;   解析完只推进 read_pos，不动内存&#xa;&#xa;② 攒够了才真正清理&#xa;   constexpr int kCompactThreshold = 64 * 1024;&#xa;   read_pos 超过 64KB 才 remove 一次，把 remove 从「每帧一次」&#xa;   变成「每十几帧一次」&#xa;&#xa;③ Push 改成「指针 + 长度」&#xa;   void Push(const char *data, int size)&#xa;   配置包直接往 AVPacket 的缓冲区写两段：&#xa;   av_new_packet(packet_, config_size + size)&#xa;   然后两次 memcpy（配置 + 负载），不用先拼成一个完整 buffer&#xa;   Parse 也加一个「指针 + 长度」重载&#xa;&#xa;④ WaitForData 切成 50ms 分片&#xa;   for (int waited = 0; waited &lt; 200; waited += 50)&#xa;   每 50ms 检查一次 stop_，断开时不用干等满 200ms" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=10;fillColor=#ffffff;strokeColor=#999999;" vertex="1" parent="1">
+          <mxGeometry x="610" y="110" width="570" height="300" as="geometry" />
+        </mxCell>
+        <mxCell id="9" value="结果（真机 14 秒）" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;fontStyle=1;fillColor=#e3eefc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="40" y="380" width="540" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="10" value="编译 0 错误&#xa;[perf] 1s 到达 30 帧，上屏 30 帧，丢 0，7.5~8.0 Mbps&#xa;WARN / ERROR 0 条&#xa;ctest 11/11 通过&#xa;&#xa;30 帧/秒是抖音首页静止时的正常值（面板 120Hz，内容只有 30fps 更新），&#xa;改前改后一致 —— 说明没改坏。" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=10;fillColor=#ffffff;strokeColor=#999999;" vertex="1" parent="1">
+          <mxGeometry x="40" y="410" width="540" height="150" as="geometry" />
+        </mxCell>
+        <mxCell id="11" value="不能说的（诚实结论）" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;fontStyle=1;fillColor=#fff2cc;strokeColor=#bf9000;" vertex="1" parent="1">
+          <mxGeometry x="610" y="420" width="570" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="12" value="· 省下来的内存操作测不出帧率变化。&#xa;  每帧省几 MB 的 memcpy，在一台桌面 CPU 上是微秒级，&#xa;  而帧预算有 8.33ms，本来就填不满。&#xa;&#xa;· 64KB 这个阈值是拍脑袋定的，没做对照实验&#xa;  （试过 32KB / 128KB 吗？没有。）&#xa;&#xa;· 真正有价值的不是这几次 memcpy，而是「Push 收指针」这个接口改变：&#xa;  它让「配置包 + 负载」不用先拼成一整块连续内存，&#xa;  后面换成零拷贝、或者一次喂多个包时都不会再回头改这个接口。" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=10;fillColor=#ffffff;strokeColor=#999999;" vertex="1" parent="1">
+          <mxGeometry x="610" y="450" width="570" height="165" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="evo8" name="12-码率与帧率·上限不是目标">
+    <mxGraphModel dx="1666" dy="808" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1220" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="3" value="码率与帧率：max_fps 是上限不是目标，24M 反而更卡" style="text;html=1;fontSize=15;fontStyle=1;align=left;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="40" y="10" width="1140" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="4" value="同一台机器、同一次测量。所有「帧数」都是实测，不是理论值。" style="text;html=1;fontSize=11;fontColor=#666666;align=left;whiteSpace=wrap;" vertex="1" parent="1">
+          <mxGeometry x="40" y="44" width="1140" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="5" value="码率给多少：2M / 6M / 12M 的实测帧数" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;fontStyle=1;fillColor=#e3eefc;strokeColor=#6c8ebf;" vertex="1" parent="1">
+          <mxGeometry x="40" y="80" width="540" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="6" value="2 Mbps   → 72 帧/秒&#xa;6 Mbps   → 94 帧/秒&#xa;12 Mbps  → 114 帧/秒&#xa;&#xa;换算：12 Mbps = 1.5 MB/s，÷ 114 帧 ≈ 13 KB/帧&#xa;      2 Mbps = 0.25 MB/s，÷ 72 帧 ≈ 3.5 KB/帧&#xa;&#xa;常见的误解是「一帧 12M」。不是：12M 是每秒的总预算，&#xa;一帧只分到十几 KB。&#xa;&#xa;为什么码率低了帧数也掉？&#xa;编码器按码率预算做决策，预算不够时会主动降帧率（而不是把每帧压得更糊），&#xa;所以「降码率」在这条链路上同时降了画质和流畅度。&#xa;想要 120fps，码率得给够。" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=10;fillColor=#ffffff;strokeColor=#999999;" vertex="1" parent="1">
+          <mxGeometry x="40" y="110" width="540" height="250" as="geometry" />
+        </mxCell>
+        <mxCell id="7" value="max_fps 是上限，不是目标" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;fontStyle=1;fillColor=#fff2cc;strokeColor=#bf9000;" vertex="1" parent="1">
+          <mxGeometry x="610" y="80" width="570" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="8" value="6 Mbps + max_fps=0（不限）   → 94 帧/秒&#xa;6 Mbps + max_fps=60         → 57 帧/秒&#xa;6 Mbps + max_fps=120        → 97 帧/秒&#xa;&#xa;关键对照：抖音自己锁 60Hz 时，max_fps=120 只拿到 58 帧；&#xa;把手机刷新率改成 120Hz 后，同样参数变成 97 帧。&#xa;&#xa;所以 max_fps 只是「告诉编码器别超过这个数」，&#xa;实际帧数由「内容更新速度 + 屏幕刷新率 + 码率预算」三者共同决定。&#xa;把它当成目标去调会得出错误结论。&#xa;&#xa;我们当前默认 max_fps=0（不限），是对的。" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=10;fillColor=#ffffff;strokeColor=#999999;" vertex="1" parent="1">
+          <mxGeometry x="610" y="110" width="570" height="250" as="geometry" />
+        </mxCell>
+        <mxCell id="9" value="抖动是 WiFi 自己的，不是我们读得慢" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;fontStyle=1;fillColor=#fde8e8;strokeColor=#c0504d;" vertex="1" parent="1">
+          <mxGeometry x="40" y="380" width="560" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="10" value="逐帧统计 858 帧（有线 8M 120fps）：&#xa;  到达间隔  中位 4.23 / 90 分位 23.47 / 最大 139.76 ms&#xa;  上屏间隔  中位 4.18 / 90 分位 23.49 / 最大 135.88 ms&#xa;  &gt;16.7ms 的间隔占 15%&#xa;&#xa;形状是「成串到达 + 长空档」：几帧挤在一起到，然后空一大段。&#xa;上屏间隔几乎跟着到达间隔走 —— 说明客户端没有额外制造抖动，&#xa;上屏节奏就是网络节奏。&#xa;&#xa;无线 24M 反而只有 47 帧、&gt;34ms 的间隔占 19%：&#xa;码率越高，每帧越大，无线是共享介质，大包排队更久。&#xa;「给更多带宽」不等于「更流畅」。" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=10;fillColor=#ffffff;strokeColor=#999999;" vertex="1" parent="1">
+          <mxGeometry x="40" y="410" width="560" height="200" as="geometry" />
+        </mxCell>
+        <mxCell id="11" value="控制通道往返：无线 120ms 是被 adb shell 放大的" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;fontStyle=1;fillColor=#fff2cc;strokeColor=#bf9000;" vertex="1" parent="1">
+          <mxGeometry x="620" y="380" width="570" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="12" value="方法：常驻 adb shell，每秒 echo 一次，量往返&#xa;&#xa;  有线 USB   最小 0.82 / 中位 2.20 / 90 分位 2.88 / 最大 3.62 / 抖动 0.40 ms&#xa;  无线 WiFi  最小 7.56 / 中位 120.75 / 90 分位 134.71 / 最大 185.28 / 抖动 40.08 ms&#xa;&#xa;三个实验（各 15 次），中位：&#xa;  基线                          120.75 ms&#xa;  A 后台 ping 撑住网卡            97.28 ms&#xa;  B wifi_sleep_policy=2 + 屏幕常亮 70.69 ms&#xa;反证：信号其实很好（RSSI -46 dBm、5GHz、1921Mbps、11be）时仍 117.91 ms&#xa;&#xa;所以不是信号弱，也不是省电，是 adb shell 这条链路的 TCP 行为&#xa;（Nagle + 延迟确认凑到一起）。&#xa;&#xa;修正一句口径：用 adb shell 往返代表「触控延迟」会偏高。&#xa;真实触控是单向写，不等回包。" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=10;fillColor=#ffffff;strokeColor=#999999;" vertex="1" parent="1">
+          <mxGeometry x="620" y="410" width="570" height="250" as="geometry" />
+        </mxCell>
+        <mxCell id="13" value="RTT 的一个反直觉现象：投屏时反而更稳" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;spacingLeft=8;fontSize=11;fontStyle=1;fillColor=#e8f3e4;strokeColor=#82b366;" vertex="1" parent="1">
+          <mxGeometry x="40" y="670" width="1140" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="14" value="空闲时：rtt min/avg/max/mdev = 4.175 / 6.561 / 24.432 / 3.842 ms，0% 丢包&#xa;投屏中：rtt min/avg/max/mdev = 3.993 / 5.970 / 11.878 / 1.776 ms&#xa;&#xa;投屏时平均更小、最大抖动只有空闲时的三分之一。&#xa;原因是网卡在省电打盹（beacon 间隔 100ms），空闲时反而要等它醒；&#xa;一旦有持续的流量，网卡一直醒着，往返就稳了。&#xa;&#xa;这条对「为什么投屏时延迟反而可接受」有解释力，也提醒一件事：&#xa;拿空闲状态的 RTT 去推断投屏时的体验，方向会错。" style="rounded=0;whiteSpace=wrap;html=1;align=left;verticalAlign=top;spacingLeft=8;spacingTop=6;fontSize=10;fillColor=#ffffff;strokeColor=#999999;" vertex="1" parent="1">
+          <mxGeometry x="40" y="698" width="1140" height="145" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
