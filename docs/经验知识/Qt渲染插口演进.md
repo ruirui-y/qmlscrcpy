@@ -111,7 +111,7 @@ FBO        = 后台画布
 
 | 方法 | 谁调 | 干什么 |
 |---|---|---|
-| `synchronize(QQuickFramebufferObject *item)` | GUI 线程 | 把数据从 QML 对象拷到渲染器（此时**没有** GL 上下文，不能调 gl*） |
+| `synchronize(QQuickFramebufferObject *item)` | 渲染线程（GUI 阻塞） | 把数据从 QML 对象拷到渲染器（此时**没有** GL 上下文，不能调 gl*） |
 | `render()` | 渲染线程 | 真正画，此时 **GL 上下文当前化**，可以随便调 gl* |
 
 ### 优点 / 缺点
@@ -254,7 +254,7 @@ exp/zero-copy 的目标：把 D3D11 解码纹理直接给 RHI 用（零拷贝）
 **Q1** `synchronize()` 里能调 `glTexImage2D` 吗？
 
 ```
-A：不能。synchronize 在 GUI 线程跑，此时 GL 上下文不在这个线程上。
+A：不能。synchronize 在渲染线程跑，但此刻 GL 上下文没当前化，不能调 gl*。
    上传纹理要放到 render()。
 ```
 

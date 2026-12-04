@@ -65,7 +65,7 @@ socket 线程
 Frame { 纹理指针, 切片号, keep_alive, 尺寸 }
   │  Present(frame) 交给画布（像素仍在显存）
   ▼
-GUI 线程  synchronize(QQuickRhiItem *item)
+渲染线程（GUI 阻塞）  synchronize(QQuickRhiItem *item)
   │  软件路径：把 Y/UV 拷进 plane_y_ / plane_uv_（紧凑排布）
   │  硬件路径：记下 native_ptr_ / native_slice_ / native_size_
   ▼

@@ -280,7 +280,7 @@ VideoRhiRenderer::synchronize(item)
 
 这个瞬间的特点是**绝对同步、互不打架**——交接本身不需要互斥锁
 （`pending_` 的读写互斥只在 Present/TakePendingFrame 之间生效）。
-`synchronize()` 一结束，GUI 线程回去响应鼠标点击，渲染线程带着 `native_frame_`
+`synchronize()` 一结束，GUI 线程解除阻塞、回去响应鼠标点击，渲染线程带着 `native_frame_`
 冲进 `render()`，全程无锁。
 
 硬解路径上跨线程"搬运"的仅是约 40 字节的描述符（纹理地址 + 切片号 + 围栏 +
@@ -549,7 +549,7 @@ adb 隧道（reverse tcp:27183，失败降级 forward）
     加锁 pending_ = frame（覆盖丢旧帧，旧帧 owner 析构即还切片）→ 投递 update()
         │ QueuedConnection + QT_QPA_UPDATE_IDLE_TIME=0（唤醒 0.11ms）
         ▼
-【GUI 线程】Qt 场景图拦截渲染线程 → VideoRhiRenderer::synchronize
+【渲染线程，GUI 阻塞】Qt 场景图同步阶段 → VideoRhiRenderer::synchronize
     TakePendingFrame（≈40 字节描述符，0.002ms）→ SyncNativeFrame
         │
         ▼

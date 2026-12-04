@@ -171,13 +171,13 @@
         <mxCell id="d5" parent="t2" style="rounded=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;whiteSpace=wrap;html=1;" value="deleter 里 av_frame_free&lt;br&gt;Close 时等最后一帧放手" vertex="1">
           <mxGeometry height="70" width="310" x="20" y="410" as="geometry" />
         </mxCell>
-        <mxCell id="t3" parent="1" style="swimlane;startSize=30;fillColor=#faf5ff;strokeColor=#9673a6;fontStyle=1;fontSize=12;align=left;spacingLeft=10;verticalAlign=top;whiteSpace=wrap;html=1;" value="GUI 线程（QQuickRhiItem::synchronize）" vertex="1">
+        <mxCell id="t3" parent="1" style="swimlane;startSize=30;fillColor=#faf5ff;strokeColor=#9673a6;fontStyle=1;fontSize=12;align=left;spacingLeft=10;verticalAlign=top;whiteSpace=wrap;html=1;" value="渲染线程（sync 阶段，GUI 阻塞）" vertex="1">
           <mxGeometry height="345" width="350" x="-1570" y="30" as="geometry" />
         </mxCell>
         <mxCell id="g1" parent="t3" style="rounded=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;whiteSpace=wrap;html=1;" value="① Present 在视频线程丢旧帧后已存进待上屏队列（直连，不进 GUI 事件循环）" vertex="1">
           <mxGeometry height="80" width="310" x="20" y="42" as="geometry" />
         </mxCell>
-        <mxCell id="g2" parent="t3" style="rounded=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;whiteSpace=wrap;html=1;" value="② GUI 线程 synchronize：TakePendingFrame 出队&lt;br&gt;队列空则沿用上一帧" vertex="1">
+        <mxCell id="g2" parent="t3" style="rounded=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;whiteSpace=wrap;html=1;" value="② 渲染线程 synchronize：TakePendingFrame 出队&lt;br&gt;队列空则沿用上一帧（GUI 阻塞）" vertex="1">
           <mxGeometry height="75" width="310" x="20" y="160" as="geometry" />
         </mxCell>
         <mxCell id="g3" parent="t3" style="rounded=1;fillColor=#e1d5e7;strokeColor=#9673a6;fontSize=11;whiteSpace=wrap;html=1;" value="③ 硬解只存 32 字节 native_frame_ 句柄（约 1us）；软解才逐行 memcpy 去行填充" vertex="1">
@@ -198,7 +198,7 @@
         <mxCell id="k3" parent="1" style="rounded=1;fillColor=#fff2cc;strokeColor=#d6b656;fontSize=11;align=left;spacingLeft=10;verticalAlign=top;spacingTop=6;whiteSpace=wrap;html=1;" value="&lt;b&gt;怎么打开日志&lt;/b&gt;&lt;br&gt;QS_TRACE_DECODE=1 → [decode] [hw]&lt;br&gt;QS_TRACE_FRAMES=1 → [perf] 每秒一行&lt;br&gt;QS_TRACE_SYNC=1 → [sync] Δ 分桶" vertex="1">
           <mxGeometry height="110" width="350" x="-1570" y="630" as="geometry" />
         </mxCell>
-        <mxCell id="t4" parent="1" style="swimlane;startSize=30;fillColor=#f5f9ff;strokeColor=#6c8ebf;fontStyle=1;fontSize=12;align=left;spacingLeft=10;verticalAlign=top;whiteSpace=wrap;html=1;" value="渲染线程 QSGRenderThread（render）" vertex="1">
+        <mxCell id="t4" parent="1" style="swimlane;startSize=30;fillColor=#f5f9ff;strokeColor=#6c8ebf;fontStyle=1;fontSize=12;align=left;spacingLeft=10;verticalAlign=top;whiteSpace=wrap;html=1;" value="渲染线程 QSGRenderThread（render 阶段）" vertex="1">
           <mxGeometry height="190" width="350" x="-1570" y="420" as="geometry" />
         </mxCell>
         <mxCell id="g4" parent="t4" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;whiteSpace=wrap;html=1;" value="④ 硬解：自有 D3D12 命令队列做 NV12 → RGBA8" vertex="1">
@@ -207,10 +207,10 @@
         <mxCell id="g5" parent="t4" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=11;whiteSpace=wrap;html=1;" value="⑤ RHI 采样纹理画进 item → frameSwapped&#xa;「画完未交换」是 Qt 合并交换，不是丢帧" vertex="1">
           <mxGeometry height="60" width="310" x="20" y="115" as="geometry" />
         </mxCell>
-        <mxCell id="x3" edge="1" parent="1" source="g1" style="edgeStyle=orthogonalEdgeStyle;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#9673a6;fontSize=10;labelBackgroundColor=#ffffff;html=1;" target="g2" value="存队列 → 投递 update() 到 GUI">
+        <mxCell id="x3" edge="1" parent="1" source="g1" style="edgeStyle=orthogonalEdgeStyle;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#9673a6;fontSize=10;labelBackgroundColor=#ffffff;html=1;" target="g2" value="存队列 → 投递 update() 唤醒渲染">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="x4" edge="1" parent="1" source="g3" style="edgeStyle=orthogonalEdgeStyle;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#6c8ebf;fontSize=10;labelBackgroundColor=#ffffff;html=1;" target="g4" value="帧句柄随 synchronize 交给渲染线程">
+        <mxCell id="x4" edge="1" parent="1" source="g3" style="edgeStyle=orthogonalEdgeStyle;exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#6c8ebf;fontSize=10;labelBackgroundColor=#ffffff;html=1;" target="g4" value="同属渲染线程（sync → render）">
           <mxGeometry relative="1" x="-0.1278" as="geometry">
             <mxPoint as="offset" />
           </mxGeometry>
