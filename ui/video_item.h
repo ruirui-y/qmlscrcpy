@@ -156,6 +156,16 @@ protected:
     void keyReleaseEvent(QKeyEvent *event) override;
 
 private:
+    void RequestFrameUpdate();
+    std::atomic<bool> update_posted_{false};
+    std::atomic<int> merged_updates_{0};
+    const bool trace_gui_ = qEnvironmentVariableIntValue("QS_TRACE_GUI") == 1;
+    qint64 last_tick_us_ = 0;
+    qint64 max_tick_us_ = 0;
+    qint64 max_update_us_ = 0;
+    int updates_ = 0;
+    int slow_ticks_ = 0;
+
     void NotifyFrameSize();                                                                     // GUI 线程：帧尺寸变了才发信号
 
     // 待上屏队列：最多 kPendingMax 帧，满了丢最旧的。

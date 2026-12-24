@@ -88,14 +88,25 @@ VideoItem::VideoItem(QQuickItem *parent) : QQuickRhiItem(parent)
     setFlag(QQuickItem::ItemHasContents, true);
     setAcceptedMouseButtons(Qt::LeftButton);                                                    // 只认左键：右键留给后面做菜单
 
-    // 重绘由 Present 逐帧投递，尺寸变化也在 Present 里通知，GUI 线程不再有 8ms 轮询定时器
+    // Present 合并尚未执行的重绘通知，尺寸变化独立通知。
 
     // 每秒结算一次：到达 / 上屏 / 丢帧率 / 延迟分布
     fps_timer_ = new QTimer(this);
     fps_timer_->setInterval(1000);
     QObject::connect(fps_timer_, &QTimer::timeout, this, [this]()
     {
+        const auto start = trace_gui_ ? probe_->NowUs() : 0;
         probe_->ReportSecond();
+        if (trace_gui_)
+        {
+            const auto report_us = probe_->NowUs() - start;
+            const auto log = qsc::base::TakeLogTimings();
+            qInfo() << "[gui-probe] us end tickMax tick50 updateMax updates merged report fileMax outputMax"
+                    << start << max_tick_us_ << slow_ticks_ << max_update_us_ << updates_ << merged_updates_.exchange(0)
+                    << report_us << log.file_us << log.output_us;
+            max_tick_us_ = max_update_us_ = 0;
+            updates_ = slow_ticks_ = 0;
+        }
         emit SigFpsChanged();
     });
     fps_timer_->start();
@@ -109,7 +120,21 @@ VideoItem::VideoItem(QQuickItem *parent) : QQuickRhiItem(parent)
     // 映射键用轮询判断按下/松开：Qt 的自动重复事件在 Windows 上不可信，成对的 Press/Release 会互相干扰
     keymap_poll_timer_ = new QTimer(this);
     keymap_poll_timer_->setInterval(16);
-    QObject::connect(keymap_poll_timer_, &QTimer::timeout, this, [this]() { input_->TickKeymapPoll(); });
+    QObject::connect(keymap_poll_timer_, &QTimer::timeout, this, [this]()
+    {
+        if (trace_gui_)
+        {
+            const auto now = probe_->NowUs();
+            if (last_tick_us_)
+            {
+                const auto gap = now - last_tick_us_;
+                max_tick_us_ = qMax(max_tick_us_, gap);
+                slow_ticks_ += gap >= 50000;
+            }
+            last_tick_us_ = now;
+        }
+        input_->TickKeymapPoll();
+    });
     keymap_poll_timer_->start();
 
     // 连点：按住空格时按设定间隔在鼠标位置连续点击
@@ -260,9 +285,29 @@ void VideoItem::Present(const Frame &frame)
         probe_->OnReplaced(dropped_trace, dropped_alive_us);
     }
 
-    // 到帧就排队请求一次重绘：视频线程直接调 update() 不安全，投递到 GUI 线程执行
-    QMetaObject::invokeMethod(this, [this]()
+    RequestFrameUpdate();
+}
+
+// 最多挂一个 GUI 回调。先清标志再 update，回调执行期间到达的帧仍可触发下一次重绘。
+void VideoItem::RequestFrameUpdate()
+{
+    if (update_posted_.exchange(true))
     {
+        if (trace_gui_)
+        {
+            ++merged_updates_;
+        }
+        return;
+    }
+    const auto posted = trace_gui_ ? probe_->NowUs() : 0;
+    QMetaObject::invokeMethod(this, [this, posted]()
+    {
+        update_posted_.store(false);
+        if (trace_gui_)
+        {
+            max_update_us_ = qMax(max_update_us_, probe_->NowUs() - posted);
+            ++updates_;
+        }
         update();
     }, Qt::QueuedConnection);
 }
@@ -277,6 +322,11 @@ Frame VideoItem::TakePendingFrame(FrameTracePtr *trace_out, qint64 *arrive_us_ou
         {
             return Frame();
         }
+    }
+    // 合并的是通知，队列仍逐帧消费。最后一批到达后即使源静止，也要把尾帧画出来。
+    if (pending_.Size() > 0)
+    {
+        RequestFrameUpdate();
     }
     if (trace_out != nullptr)
     {
