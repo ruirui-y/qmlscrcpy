@@ -3,6 +3,7 @@
 #include <QStringList>
 
 #include "session/server_args.h"
+#include "session/direct_video.h"
 
 using namespace qsc::session;
 
@@ -52,6 +53,9 @@ private slots:
     void CaptureOrientationVariants();
     void OptionalParamsAppearOnlyWhenSet();
     void ScidIsFixedWidthHexWhenSet();
+    void DirectRequiresDeviceAddress();
+    void ParseDirectOffer();
+    void DirectPreservesServerOptions();
 };
 
 // 默认参数只带必须的那几个
@@ -184,6 +188,47 @@ void ServerArgsTest::ScidIsFixedWidthHexWhenSet()
     // 0xFFFFFFFF 表示"让服务端自己挑"，这种情况不该传
     params.scid_ = 0xFFFFFFFFu;
     QCOMPARE(HasArg(ServerArgs::Build(params), QStringLiteral("scid=")), false);
+}
+
+void ServerArgsTest::DirectPreservesServerOptions()
+{
+    ServerParams params;
+    params.scid_ = 0xab;
+    params.audio_ = true;
+    const auto args = ServerArgs::BuildDirect(params, "/data/local/tmp/qsc-direct.jar", "192.168.1.10", "digest");
+    QCOMPARE(args[0], QStringLiteral("CLASSPATH=/data/local/tmp/scrcpy-server.jar:/data/local/tmp/qsc-direct.jar"));
+    QCOMPARE(args[3], QStringLiteral("qsc.direct.VideoBridge"));
+    QCOMPARE(args[4], QStringLiteral("192.168.1.10"));
+    QCOMPARE(args[5], QStringLiteral("digest"));
+    QCOMPARE(args[6], QStringLiteral("scrcpy_000000ab"));
+    QCOMPARE(args.mid(7), ServerArgs::Build(params).mid(4));
+}
+
+void ServerArgsTest::DirectRequiresDeviceAddress()
+{
+    QCOMPARE(direct::DeviceHost("192.168.1.10:5555"), QStringLiteral("192.168.1.10"));
+    for (const auto *serial : {"", "usb123", "host:5555", "127.0.0.1:5555", "0.0.0.0:5555", "[::1]:5555",
+                               "192.168.1.10:0", "192.168.1.10:65536", "192.168.1.10:5555:1", "224.0.0.1:5555"})
+    {
+        QVERIFY2(direct::DeviceHost(QString::fromLatin1(serial)).isEmpty(), serial);
+    }
+}
+
+void ServerArgsTest::ParseDirectOffer()
+{
+    const QByteArray pin(32, 'x');
+    const auto encoded = pin.toBase64();
+    direct::Offer offer;
+    QVERIFY(direct::ParseOffer("QSC1 38123 " + encoded + QByteArray::fromHex("0d0a"), &offer));
+    QCOMPARE(offer.port, 38123);
+    QCOMPARE(offer.fingerprint, pin);
+    QVERIFY(!direct::ParseOffer("QSC1 0 " + encoded, &offer));
+    QVERIFY(!direct::ParseOffer("QSC1 65536 " + encoded, &offer));
+    QVERIFY(!direct::ParseOffer("QSC1 1234 " + encoded + " extra", &offer));
+    QVERIFY(!direct::ParseOffer("QSC1 1234 " + QByteArray(44, '!'), &offer));
+    QVERIFY(!direct::ParseOffer("QSC1 1234 " + QByteArray(33, 'x').toBase64(), &offer));
+    QVERIFY(!direct::ParseOffer("QSC0 1234 " + encoded, &offer));
+    QCOMPARE(direct::NewProof().size(), 32);
 }
 
 QTEST_GUILESS_MAIN(ServerArgsTest)

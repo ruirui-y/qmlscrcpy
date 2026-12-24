@@ -43,12 +43,17 @@ void StreamTest::DecodeLiveStream()
     params.server_local_path_ = server_path;
     params.bit_rate_ = 2000000;
     params.max_size_ = 720;
+    params.direct_video_ = qEnvironmentVariableIntValue("QS_DIRECT_VIDEO") == 1;
     params.log_level_ = QStringLiteral("error");                                                // 只看错误，别刷屏
 
     ServerSession session(params);
     const ConnectResult result = session.Start();
     const QByteArray start_error = result.error_.toUtf8();
     QVERIFY2(result.ok_, start_error.constData());
+    if (qEnvironmentVariableIsSet("QS_EXPECT_DIRECT"))
+    {
+        QCOMPARE(result.used_direct_, qEnvironmentVariableIntValue("QS_EXPECT_DIRECT") == 1);
+    }
 
     QTcpSocket *video = session.TakeVideoSocket();
     QVERIFY(video != nullptr);
@@ -70,7 +75,7 @@ void StreamTest::DecodeLiveStream()
     {
         while (buffer.size() < VideoPacketHeader::kSize)
         {
-            if (!video->waitForReadyRead(500))
+            if (video->bytesAvailable() == 0 && !video->waitForReadyRead(500))
             {
                 break;
             }
@@ -87,7 +92,7 @@ void StreamTest::DecodeLiveStream()
         const int need = VideoPacketHeader::kSize + static_cast<int>(header.size_);
         while (buffer.size() < need)
         {
-            if (!video->waitForReadyRead(500))
+            if (video->bytesAvailable() == 0 && !video->waitForReadyRead(500))
             {
                 break;
             }

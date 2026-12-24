@@ -119,12 +119,14 @@ void FfmpegTest::StopDuringDeviceWait()
     socket->moveToThread(&reader);
     QSignalSpy ended(&reader, &VideoReader::SigEnded);
     QSignalSpy failed(&reader, &VideoReader::SigFailed);
+    QSignalSpy lost(&reader, &VideoReader::SigTransportLost);
     reader.start();
     const bool entered = waiting.tryAcquire(1, 2000);
     reader.Stop();
     QVERIFY(entered);
     QCOMPARE(ended.count(), 1);
     QCOMPARE(failed.count(), 0);
+    QCOMPARE(lost.count(), 0);
 }
 
 void FfmpegTest::SoftwareSkipsDeviceWait()
@@ -140,11 +142,13 @@ void FfmpegTest::SoftwareSkipsDeviceWait()
         return std::shared_ptr<void>();
     });
     socket->moveToThread(&reader);
+    QSignalSpy lost(&reader, &VideoReader::SigTransportLost);
     reader.start();
     const bool finished = reader.wait(2000);
     reader.Stop();
     QVERIFY(finished);
     QVERIFY(!requested.load());
+    QCOMPARE(lost.count(), 1);
 }
 
 QTEST_GUILESS_MAIN(FfmpegTest)

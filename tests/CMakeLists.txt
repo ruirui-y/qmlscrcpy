@@ -38,6 +38,7 @@ target_compile_definitions(tst_server_session PRIVATE
     QS_DEFAULT_SERVER_PATH="${PROJECT_SOURCE_DIR}/third_party/scrcpy-server")
 add_test(NAME server_session COMMAND tst_server_session)
 qs_deploy_qt_runtime(tst_server_session)
+qs_deploy_direct(tst_server_session)
 
 # 预编译 FFmpeg 的护栏：版本、H.264 解码器、上下文能不能开，外加一次合成帧的 sws 转换
 add_executable(tst_ffmpeg tst_ffmpeg.cpp)
@@ -53,6 +54,7 @@ target_compile_definitions(tst_stream PRIVATE
     QS_DEFAULT_SERVER_PATH="${PROJECT_SOURCE_DIR}/third_party/scrcpy-server")
 add_test(NAME stream COMMAND tst_stream)
 qs_deploy_qt_runtime(tst_stream)
+qs_deploy_direct(tst_stream)
 qs_deploy_ffmpeg(tst_stream)
 
 # 注入逻辑：坐标换算和触摸消息布局，纯逻辑不需要设备

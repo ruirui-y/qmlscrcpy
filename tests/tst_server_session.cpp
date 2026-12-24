@@ -46,6 +46,8 @@ void ServerSessionTest::ConnectAndReadFirstPacket()
     params.server_local_path_ = server_path;
     params.bit_rate_ = 2000000;
     params.max_size_ = 720;
+    params.direct_video_ = qEnvironmentVariableIntValue("QS_DIRECT_VIDEO") == 1;
+    params.audio_ = qEnvironmentVariableIntValue("QS_TEST_AUDIO") == 1;
     params.log_level_ = QStringLiteral("debug");
     // 设 QS_FORWARD=1 强制走 forward 模式，用来隔离 reverse 的问题
     if (qEnvironmentVariableIsSet("QS_FORWARD"))
@@ -58,12 +60,21 @@ void ServerSessionTest::ConnectAndReadFirstPacket()
 
     const QByteArray error_text = result.error_.toUtf8();
     QVERIFY2(result.ok_, error_text.constData());
+    if (qEnvironmentVariableIsSet("QS_EXPECT_DIRECT"))
+    {
+        QCOMPARE(result.used_direct_, qEnvironmentVariableIntValue("QS_EXPECT_DIRECT") == 1);
+    }
+    QVERIFY(session.ControlSocket() != nullptr);
+    if (params.audio_)
+    {
+        QCOMPARE(session.AudioCodecId(), QStringLiteral("opus"));
+    }
     QVERIFY(!result.device_name_.isEmpty());
     QVERIFY(result.frame_size_.width() > 0);
     QVERIFY(result.frame_size_.height() > 0);
 
     qInfo() << "设备:" << result.device_name_ << "分辨率:" << result.frame_size_
-            << "模式:" << (result.used_forward_ ? "forward" : "reverse");
+            << "模式:" << (result.used_direct_ ? "direct-tls" : result.used_forward_ ? "forward" : "reverse");
 
     // 拿视频 socket 读第一个包，验证包头解析在真机流上也成立
     QTcpSocket *video = session.TakeVideoSocket();
@@ -74,7 +85,7 @@ void ServerSessionTest::ConnectAndReadFirstPacket()
     timer.start();
     while (buffer.size() < VideoPacketHeader::kSize && timer.elapsed() < 5000)
     {
-        if (video->waitForReadyRead(500))
+        if (video->bytesAvailable() > 0 || video->waitForReadyRead(500))
         {
             buffer.append(video->readAll());
         }
