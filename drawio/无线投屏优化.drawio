@@ -1,0 +1,545 @@
+<mxfile host="localhost" pages="7">
+  <diagram id="5b1dqgqn-gecc" name="00-有线与无线完整链路对照">
+    <mxGraphModel dx="1762" dy="847" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" parent="1" style="text;align=left;fontSize=22;fontStyle=1;whiteSpace=wrap;html=1;" value="00-有线与无线完整链路对照" vertex="1">
+          <mxGeometry height="34" width="1180" x="60" y="20" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" parent="1" style="text;align=left;fontSize=13;fontColor=#555555;whiteSpace=wrap;html=1;" value="对应文档：docs/06-无线投屏优化/01-诊断能力盘点.md　　蓝＝客户端　绿＝设备服务端　灰＝外部/传输" vertex="1">
+          <mxGeometry height="24" width="1180" x="60" y="56" as="geometry" />
+        </mxCell>
+        <mxCell id="a1" parent="1" style="rounded=1;arcSize=12;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=15;fontStyle=1;spacing=6;whiteSpace=wrap;html=1;" value="设备编码 + scrcpy server&lt;br&gt;MediaCodec 编码，推 H.264" vertex="1">
+          <mxGeometry height="86" width="280" x="60" y="104" as="geometry" />
+        </mxCell>
+        <mxCell id="a2" parent="1" style="rounded=1;arcSize=12;fillColor=#f5f5f5;strokeColor=#666666;fontSize=15;fontStyle=1;spacing=6;whiteSpace=wrap;html=1;" value="adb 传输&lt;br&gt;USB 串号 或 WiFi ip:5555" vertex="1">
+          <mxGeometry height="86" width="320" x="480" y="104" as="geometry" />
+        </mxCell>
+        <mxCell id="a3" parent="1" style="rounded=1;arcSize=12;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=15;fontStyle=1;spacing=6;whiteSpace=wrap;html=1;" value="ServerSession + 本地 socket&lt;br&gt;push / 启动 / forward 或 reverse" vertex="1">
+          <mxGeometry height="86" width="300" x="940" y="104" as="geometry" />
+        </mxCell>
+        <mxCell id="b1" parent="1" style="rounded=1;arcSize=12;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=15;fontStyle=1;spacing=6;whiteSpace=wrap;html=1;" value="VideoReader::run&lt;br&gt;FillBuffer → 拆头 → 凑整帧" vertex="1">
+          <mxGeometry height="86" width="280" x="60" y="274" as="geometry" />
+        </mxCell>
+        <mxCell id="b2" parent="1" style="rounded=1;arcSize=12;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=15;fontStyle=1;spacing=6;whiteSpace=wrap;html=1;" value="H264Decoder::Push（同步）&lt;br&gt;send_packet → receive_frame → 等围栏" vertex="1">
+          <mxGeometry height="86" width="320" x="480" y="274" as="geometry" />
+        </mxCell>
+        <mxCell id="b3" parent="1" style="rounded=1;arcSize=12;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=15;fontStyle=1;spacing=6;whiteSpace=wrap;html=1;" value="VideoItem::Present&lt;br&gt;解码后记到达时间，入待上屏队列" vertex="1">
+          <mxGeometry height="86" width="300" x="940" y="274" as="geometry" />
+        </mxCell>
+        <mxCell id="c1" parent="1" style="rounded=1;arcSize=12;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=15;fontStyle=1;spacing=6;whiteSpace=wrap;html=1;" value="RHI synchronize + render&lt;br&gt;取最新帧 → GPU 转色 → 绘制" vertex="1">
+          <mxGeometry height="86" width="280" x="60" y="454" as="geometry" />
+        </mxCell>
+        <mxCell id="c2" parent="1" style="rounded=1;arcSize=12;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=15;fontStyle=1;spacing=6;whiteSpace=wrap;html=1;" value="Qt 提交 / frameSwapped&lt;br&gt;窗口级提交信号，由 GUI 回调" vertex="1">
+          <mxGeometry height="86" width="320" x="480" y="454" as="geometry" />
+        </mxCell>
+        <mxCell id="c3" parent="1" style="rounded=1;arcSize=12;fillColor=#f5f5f5;strokeColor=#666666;fontSize=15;fontStyle=1;spacing=6;whiteSpace=wrap;html=1;" value="屏幕显示（OS）&lt;br&gt;物理扫描不在探针计时内" vertex="1">
+          <mxGeometry height="86" width="300" x="940" y="454" as="geometry" />
+        </mxCell>
+        <mxCell id="e1" edge="1" parent="1" source="a1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#4d4d4d;fontSize=13;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;" target="a2" value="H.264 码流">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e2" edge="1" parent="1" source="a2" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#4d4d4d;fontSize=13;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;" target="a3" value="adb 隧道 / 本地端口">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e3" edge="1" parent="1" source="a3" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#4d4d4d;fontSize=13;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;html=1;" target="b1" value="TakeVideoSocket()">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1090" y="228" />
+              <mxPoint x="200" y="228" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e4" edge="1" parent="1" source="b1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#4d4d4d;fontSize=13;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;" target="b2" value="payload + pts_us">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e5" edge="1" parent="1" source="b2" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#4d4d4d;fontSize=13;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;" target="b3" value="Frame&lt;br&gt;DirectConnection">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e6" edge="1" parent="1" source="b3" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#4d4d4d;fontSize=13;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;html=1;" target="c1" value="TakePendingFrame()&lt;br&gt;仅取最新帧">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1090" y="400" />
+              <mxPoint x="200" y="400" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="e7" edge="1" parent="1" source="c1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#4d4d4d;fontSize=13;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;" target="c2" value="render() 完成">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e8" edge="1" parent="1" source="c2" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#4d4d4d;fontSize=13;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;" target="c3" value="已提交画面">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="usb" parent="1" style="rounded=1;arcSize=10;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=14;align=left;spacingLeft=14;spacingRight=10;whiteSpace=wrap;html=1;" value="&lt;b&gt;USB 路径&lt;/b&gt;　video_wired：8 Mbps，max_fps=0&lt;br&gt;串号不含冒号；编码、解码、队列、渲染探针共用同一套" vertex="1">
+          <mxGeometry height="88" width="560" x="60" y="596" as="geometry" />
+        </mxCell>
+        <mxCell id="wifi" parent="1" style="rounded=1;arcSize=10;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=14;align=left;spacingLeft=14;spacingRight=10;whiteSpace=wrap;html=1;" value="&lt;b&gt;WiFi 路径&lt;/b&gt;　video_wireless：6 Mbps，max_fps=0&lt;br&gt;串号为 ip:5555；额外每 3 s 用 WiFiStatus 采样，视频链路类相同" vertex="1">
+          <mxGeometry height="88" width="560" x="680" y="596" as="geometry" />
+        </mxCell>
+        <mxCell id="pseudo" parent="1" style="rounded=1;arcSize=8;fillColor=#ffffff;strokeColor=#666666;fontSize=12;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=12;fontFamily=Consolas;whiteSpace=wrap;html=1;" value="关键伪代码（视频线程串行）  while (true)：FillBuffer(12B 头) → FillBuffer(负载) → decoder.Push(payload, pts) → for frame：Present(frame)&lt;br&gt;FillBuffer：bytesAvailable()==0 时 waitForReadyRead(50)，最多累计 200 ms；读包、解码、入队全在同一线程，等待时不能读下一包。" vertex="1">
+          <mxGeometry height="118" width="1180" x="60" y="706" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="ed38hkdk-nhuf" name="01-已有观测点与观测盲区">
+    <mxGraphModel page="1" grid="1" gridSize="10">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="01-已有观测点与观测盲区" style="text;align=left;fontSize=22;fontStyle=1;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="20" width="1180" height="34" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="对应文档：docs/06-无线投屏优化/01-诊断能力盘点.md　　蓝＝已有观测　红＝盲区/问题　灰＝中性" style="text;align=left;fontSize=13;fontColor=#555555;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="56" width="1180" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="h1" value="链路阶段" style="rounded=0;fillColor=#e6e6e6;strokeColor=#666666;fontSize=16;fontStyle=1;align=left;spacingLeft=12;spacingRight=10;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="100" width="260" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="h2" value="已有观测点（现有探针）" style="rounded=0;fillColor=#e6e6e6;strokeColor=#666666;fontSize=16;fontStyle=1;align=left;spacingLeft=12;spacingRight=10;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="340" y="100" width="460" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="h3" value="观测盲区（不能回答的问题）" style="rounded=0;fillColor=#e6e6e6;strokeColor=#666666;fontSize=16;fontStyle=1;align=left;spacingLeft=12;spacingRight=10;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="820" y="100" width="460" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="s1" value="&lt;b&gt;① 时间基准&lt;/b&gt;&lt;br&gt;设备出帧 → 客户端上屏" style="rounded=0;fillColor=#f5f5f5;strokeColor=#999999;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="166" width="260" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="o1" value="设备 PTS 原样透传；[video] 只看 PTS 间隔&lt;br&gt;[perf] 到达/上屏共用 FrameProbe 单调时钟" style="rounded=0;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="340" y="166" width="460" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="g1" value="无设备采集/编码/发送时间，也无本机收包时刻&lt;br&gt;不能算设备采集到屏幕的端到端延迟" style="rounded=0;fillColor=#f8cecc;strokeColor=#b85450;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="820" y="166" width="460" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="s2" value="&lt;b&gt;② socket 收包 / 拼帧&lt;/b&gt;&lt;br&gt;等待 → readAll → QByteArray" style="rounded=0;fillColor=#f5f5f5;strokeColor=#999999;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="250" width="260" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="o2" value="无分段计时；只有到达间隔和 VideoTraffic 字节&lt;br&gt;[perf] 实际 Mbps = TakeBytes() × 8 / 1e6" style="rounded=0;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="340" y="250" width="460" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="g2" value="FillBuffer / readAll / 拼包头没有计时&lt;br&gt;网络等待与解码阻塞都只让下一次到达变晚" style="rounded=0;fillColor=#f8cecc;strokeColor=#b85450;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="820" y="250" width="460" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="s3" value="&lt;b&gt;③ 解码 Push&lt;/b&gt;&lt;br&gt;拼包 → 送包 → 收帧" style="rounded=0;fillColor=#f5f5f5;strokeColor=#999999;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="334" width="260" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="o3" value="QS_TRACE_DECODE=1：[decode] 拼包/送包/收帧/合计/最慢&lt;br&gt;[hw] make/free/在飞；解码探针用独立 QElapsedTimer" style="rounded=0;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="340" y="334" width="460" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="g3" value="不含 FillBuffer；EAGAIN 重送前的 Drain 计入送包&lt;br&gt;无网络等待分项；窗口不与 [perf] 共时钟/同帧对齐" style="rounded=0;fillColor=#f8cecc;strokeColor=#b85450;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="820" y="334" width="460" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="s4" value="&lt;b&gt;④ 解码后入画布&lt;/b&gt;&lt;br&gt;Present → 待上屏队列" style="rounded=0;fillColor=#f5f5f5;strokeColor=#999999;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="418" width="260" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="o4" value="QS_TRACE_FRAMES=1：Present 内 OnFrameArrived 记到达&lt;br&gt;[perf] 默认：到达/上屏/丢/队列峰值/渲染去向" style="rounded=0;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="340" y="418" width="460" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="g4" value="“到达”在解码后；Frame 本身不带到达时间&lt;br&gt;队列峰值是进程寿命最大；只算被顶掉的旧帧，不含在渲染帧" style="rounded=0;fillColor=#f8cecc;strokeColor=#b85450;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="820" y="418" width="460" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="s5" value="&lt;b&gt;⑤ 取帧 / 渲染 / 提交&lt;/b&gt;&lt;br&gt;synchronize → render → swap" style="rounded=0;fillColor=#f5f5f5;strokeColor=#999999;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="502" width="260" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="o5" value="逐帧 trace：sync_us / draw_us / swap_us&lt;br&gt;[convert] 录命令/等围栏；[perf] 上屏延迟 1/2/3 ms 分档" style="rounded=0;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="340" y="502" width="460" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="g5" value="无移动→显示实测；frameSwapped 是窗口级信号&lt;br&gt;画完未交换≠丢帧；延迟窗口只覆盖到达→swap" style="rounded=0;fillColor=#f8cecc;strokeColor=#b85450;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="820" y="502" width="460" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="s6" value="&lt;b&gt;⑥ 传输与音画旁证&lt;/b&gt;&lt;br&gt;WiFiStatus / [sync]" style="rounded=0;fillColor=#f5f5f5;strokeColor=#999999;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="586" width="260" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="o6" value="WiFiStatus：每 3 s 采 cmd wifi status；[sync] 只比音画 PTS&lt;br&gt;重传%=Δretried/(Δsuccessful+Δretried)，仅手机全量" style="rounded=0;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="340" y="586" width="460" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="g6" value="手机 Wi-Fi 全量发送计数，不是视频 TCP 重传&lt;br&gt;无 PC 侧/空口分项；[sync] 是音画差不是延迟" style="rounded=0;fillColor=#f8cecc;strokeColor=#b85450;fontSize=13;align=left;verticalAlign=middle;spacingLeft=12;spacingRight=10;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="820" y="586" width="460" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="pseudo" value="关键伪代码（时间戳口径与盲区）&lt;br&gt;视频线程：hdr = FillBuffer(12); payload = FillBuffer(size); frames = decoder.Push(payload)&lt;br&gt;到达打点：for frame in frames: Present(frame) → probe.OnFrameArrived()  # 解码之后&lt;br&gt;解码计时：BeginPush → MarkPack → MarkSend（含 EAGAIN Drain）→ EndFrame（receive + Wrap + fence）&lt;br&gt;盲区：FillBuffer 的 socket 等待没有记录；等网络和解码阻塞只会让下一次到达变晚" style="rounded=1;arcSize=8;fillColor=#ffffff;strokeColor=#666666;fontSize=12;align=left;verticalAlign=middle;spacingLeft=14;spacingRight=12;fontFamily=Consolas;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="688" width="1180" height="136" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="page-02-bench-plan" name="02-实验方案与基线准备">
+    <mxGraphModel page="1" grid="1" gridSize="10">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="4 组 × 3 轮：用现有程序取第一批安静基线" style="text;fontSize=24;fontStyle=1;align=left;verticalAlign=middle;fontColor=#1f2937;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="28" width="1180" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="subtitle" value="对应 docs/06-无线投屏优化/02-实验方案与基线准备.md" style="text;fontSize=14;align=left;verticalAlign=middle;fontColor=#555555;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="72" width="1180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="step1" value="&lt;b&gt;① 隔离启动&lt;/b&gt;&lt;br&gt;复制发布包 · 原配置不动" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=15;verticalAlign=middle;spacing=10;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="130" width="250" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="step2" value="&lt;b&gt;② 四组 × 三轮&lt;/b&gt;&lt;br&gt;默认 A/B · 匹配 C/D" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=15;verticalAlign=middle;spacing=10;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="370" y="130" width="250" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="step3" value="&lt;b&gt;③ 每轮独立计时&lt;/b&gt;&lt;br&gt;10 秒预热 + 60 秒采集" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=15;verticalAlign=middle;spacing=10;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="680" y="130" width="250" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="step4" value="&lt;b&gt;④ 只读默认日志&lt;/b&gt;&lt;br&gt;不写脚本 · 不逐帧打点" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=15;verticalAlign=middle;spacing=10;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="990" y="130" width="250" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="edge1" value="隔离副本" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#4d4d4d;strokeWidth=1.5;fontSize=12;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;" edge="1" parent="1" source="step1" target="step2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge2" value="逐轮配置" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#4d4d4d;strokeWidth=1.5;fontSize=12;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;" edge="1" parent="1" source="step2" target="step3">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="edge3" value="原始日志" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#4d4d4d;strokeWidth=1.5;fontSize=12;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;" edge="1" parent="1" source="step3" target="step4">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="matrixTitle" value="实验矩阵 · 四组均为待执行请求值" style="text;fontSize=16;fontStyle=1;align=left;verticalAlign=middle;fontColor=#1f2937;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="292" width="900" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="uDefault" value="&lt;b&gt;A · USB · 程序内置默认&lt;/b&gt;&lt;br&gt;8 Mbps · 帧率 0 · 长边 0 · 音频开" style="rounded=1;fillColor=#eaf3ff;strokeColor=#6c8ebf;fontSize=15;align=left;verticalAlign=middle;spacingLeft=18;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="330" width="540" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="wDefault" value="&lt;b&gt;B · WiFi · 程序内置默认&lt;/b&gt;&lt;br&gt;6 Mbps · 帧率 0 · 长边 0 · 音频开" style="rounded=1;fillColor=#eaf3ff;strokeColor=#6c8ebf;fontSize=15;align=left;verticalAlign=middle;spacingLeft=18;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="700" y="330" width="540" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="matchNote" value="执行顺序：① A→B→C→D　② C→D→A→B　③ A→D→C→B（全程有线 / 无线交替）" style="text;fontSize=14;align=left;verticalAlign=middle;fontColor=#444444;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="440" width="1180" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="uMatch" value="&lt;b&gt;C · USB · 匹配主测&lt;/b&gt;&lt;br&gt;8 Mbps · 60 FPS · 长边 1440 · 音频关" style="rounded=1;fillColor=#eaf3ff;strokeColor=#6c8ebf;fontSize=15;align=left;verticalAlign=middle;spacingLeft=18;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="478" width="540" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="wMatch" value="&lt;b&gt;D · WiFi · 匹配主测&lt;/b&gt;&lt;br&gt;8 Mbps · 60 FPS · 长边 1440 · 音频关" style="rounded=1;fillColor=#eaf3ff;strokeColor=#6c8ebf;fontSize=15;align=left;verticalAlign=middle;spacingLeft=18;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="700" y="478" width="540" height="100" as="geometry" />
+        </mxCell>
+        <mxCell id="guardMain" value="&lt;b&gt;主测 · 关闭逐帧探针&lt;/b&gt;&lt;br&gt;逐帧和解码探针关，只留默认摘要。" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=15;verticalAlign=middle;spacing=10;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="650" width="370" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="guardProbe" value="&lt;b&gt;边界 · 桶不是分位数&lt;/b&gt;&lt;br&gt;画布内延迟≠端到端；WiFi重传≠TCP。" style="rounded=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=15;verticalAlign=middle;spacing=10;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="465" y="650" width="370" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="guardLimit" value="&lt;b&gt;比较 · 默认不等于隔离&lt;/b&gt;&lt;br&gt;A/B 看体验；C/D 仍非纯物理层对照。" style="rounded=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=15;verticalAlign=middle;spacing=10;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="870" y="650" width="370" height="130" as="geometry" />
+        </mxCell>
+        <mxCell id="footNote" value="本轮只准备操作清单与静态证据：不写脚本、不改业务、不启动客户端、不连手机、不跑实验。" style="text;fontSize=13;align=center;verticalAlign=middle;fontColor=#666666;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="806" width="1180" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="confoundNote" value="A/B 码率 8/6 Mbps，不能把差值直接归因网络；C/D 固定请求参数，但仍带无线档位的面板采样。" style="text;fontSize=14;align=left;verticalAlign=middle;fontColor=#444444;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="590" width="1180" height="30" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="page-03-history-log-analysis" name="03-历史无线日志分析">
+    <mxGraphModel dx="1674" dy="805" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1300" pageHeight="860" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p03-title" parent="1" style="text;fontSize=24;fontStyle=1;align=left;verticalAlign=middle;fontColor=#1f2937;whiteSpace=wrap;html=1;" value="历史无线日志：先把口径钉住，再找同配置的好窗与坏窗" vertex="1">
+          <mxGeometry height="40" width="1180" x="60" y="24" as="geometry" />
+        </mxCell>
+        <mxCell id="p03-subtitle" parent="1" style="text;fontSize=14;align=left;verticalAlign=middle;fontColor=#555555;whiteSpace=wrap;html=1;" value="对应 docs/06-无线投屏优化/03-历史无线日志分析.md" vertex="1">
+          <mxGeometry height="26" width="1180" x="60" y="68" as="geometry" />
+        </mxCell>
+        <mxCell id="p03-s1" parent="1" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=15;verticalAlign=middle;spacing=8;whiteSpace=wrap;html=1;" value="&lt;b&gt;① 原始日志快照&lt;/b&gt;&lt;br&gt;12-20～12-22 · 仅无线" vertex="1">
+          <mxGeometry height="100" width="180" x="60" y="125" as="geometry" />
+        </mxCell>
+        <mxCell id="p03-s2" parent="1" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=15;verticalAlign=middle;spacing=8;whiteSpace=wrap;html=1;" value="&lt;b&gt;② 只读副本 + 哈希&lt;/b&gt;&lt;br&gt;三份 SHA-256 固定" vertex="1">
+          <mxGeometry height="100" width="180" x="310" y="125" as="geometry" />
+        </mxCell>
+        <mxCell id="p03-s3" parent="1" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=15;verticalAlign=middle;spacing=8;whiteSpace=wrap;html=1;" value="&lt;b&gt;③ 进程 → 连接会话&lt;/b&gt;&lt;br&gt;5 进程 · 7 成功 · 1 失败" vertex="1">
+          <mxGeometry height="100" width="180" x="560" y="125" as="geometry" />
+        </mxCell>
+        <mxCell id="p03-s4" parent="1" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=15;verticalAlign=middle;spacing=8;whiteSpace=wrap;html=1;" value="&lt;b&gt;④ 秒摘要分类&lt;/b&gt;&lt;br&gt;空闲 / 到达 / 上屏" vertex="1">
+          <mxGeometry height="100" width="180" x="810" y="125" as="geometry" />
+        </mxCell>
+        <mxCell id="p03-s5" parent="1" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=15;verticalAlign=middle;spacing=8;whiteSpace=wrap;html=1;" value="&lt;b&gt;⑤ 30 秒窗口&lt;/b&gt;&lt;br&gt;有效 15262 / 几何 17900" vertex="1">
+          <mxGeometry height="100" width="180" x="1060" y="125" as="geometry" />
+        </mxCell>
+        <mxCell id="p03-e1" edge="1" parent="1" source="p03-s1" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#4d4d4d;strokeWidth=1.5;fontSize=12;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;" target="p03-s2" value="只读复制">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p03-e2" edge="1" parent="1" source="p03-s2" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#4d4d4d;strokeWidth=1.5;fontSize=12;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;" target="p03-s3" value="切会话">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p03-e3" edge="1" parent="1" source="p03-s3" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#4d4d4d;strokeWidth=1.5;fontSize=12;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;" target="p03-s4" value="逐秒归类">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p03-e4" edge="1" parent="1" source="p03-s4" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeColor=#4d4d4d;strokeWidth=1.5;fontSize=12;labelBackgroundColor=#ffffff;exitX=1;exitY=0.5;entryX=0;entryY=0.5;html=1;" target="p03-s5" value="有效窗筛选">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p03-findTitle" parent="1" style="text;fontSize=16;fontStyle=1;align=left;verticalAlign=middle;fontColor=#1f2937;whiteSpace=wrap;html=1;" value="同配置选三好窗 / 三坏窗：差异在到达画布时已经出现" vertex="1">
+          <mxGeometry height="30" width="1180" x="60" y="262" as="geometry" />
+        </mxCell>
+        <mxCell id="p03-f1" parent="1" style="rounded=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=15;verticalAlign=middle;spacing=10;whiteSpace=wrap;html=1;" value="&lt;b&gt;解码后到达已抖&lt;/b&gt;&lt;br&gt;PTS 仍约120；坏窗到达 &gt;34ms 达 5.3–8.9%" vertex="1">
+          <mxGeometry height="112" width="270" x="60" y="308" as="geometry" />
+        </mxCell>
+        <mxCell id="p03-f2" parent="1" style="rounded=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=15;verticalAlign=middle;spacing=10;whiteSpace=wrap;html=1;" value="&lt;b&gt;队列顶旧帧约一半&lt;/b&gt;&lt;br&gt;坏窗 D/A 49.7–53.0% · 非 TCP 丢包" vertex="1">
+          <mxGeometry height="112" width="270" x="360" y="308" as="geometry" />
+        </mxCell>
+        <mxCell id="p03-f3" parent="1" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=15;verticalAlign=middle;spacing=10;whiteSpace=wrap;html=1;" value="&lt;b&gt;硬失败计数为 0&lt;/b&gt;&lt;br&gt;好/坏窗 noframe·pipefail·convfail 均 0" vertex="1">
+          <mxGeometry height="112" width="270" x="660" y="308" as="geometry" />
+        </mxCell>
+        <mxCell id="p03-f4" parent="1" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=15;verticalAlign=middle;spacing=10;whiteSpace=wrap;html=1;" value="&lt;b&gt;到达稳 ≠ 显示独立抖&lt;/b&gt;&lt;br&gt;到达稳31窗：上屏 &gt;34ms 最大 0.37%" vertex="1">
+          <mxGeometry height="112" width="270" x="960" y="308" as="geometry" />
+        </mxCell>
+        <mxCell id="p03-limitTitle" parent="1" style="text;fontSize=16;fontStyle=1;align=left;verticalAlign=middle;fontColor=#1f2937;whiteSpace=wrap;html=1;" value="能说到哪一步 / 还不能说什么" vertex="1">
+          <mxGeometry height="30" width="1180" x="60" y="448" as="geometry" />
+        </mxCell>
+        <mxCell id="p03-l1" parent="1" style="rounded=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=15;verticalAlign=middle;spacing=10;whiteSpace=wrap;html=1;" value="&lt;b&gt;读包与解码仍混在一起&lt;/b&gt;&lt;br&gt;同一视频线程串行，只有一个解码后到达点" vertex="1">
+          <mxGeometry height="112" width="370" x="60" y="494" as="geometry" />
+        </mxCell>
+        <mxCell id="p03-l2" parent="1" style="rounded=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=15;verticalAlign=middle;spacing=10;whiteSpace=wrap;html=1;" value="&lt;b&gt;还不能归因 WiFi / TCP&lt;/b&gt;&lt;br&gt;全为无线，无 USB 对照、无收包与重传计数" vertex="1">
+          <mxGeometry height="112" width="370" x="465" y="494" as="geometry" />
+        </mxCell>
+        <mxCell id="p03-l3" parent="1" style="rounded=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=15;verticalAlign=middle;spacing=10;whiteSpace=wrap;html=1;" value="&lt;b&gt;慢拍 ≠ 只盯丢帧率&lt;/b&gt;&lt;br&gt;慢拍窗 D/A 中位 0%，S 中位仅 601 帧/30s" vertex="1">
+          <mxGeometry height="112" width="370" x="870" y="494" as="geometry" />
+        </mxCell>
+        <mxCell id="p03-pseudo" parent="1" style="rounded=1;fillColor=#ffffff;strokeColor=#999999;fontSize=13;fontFamily=Consolas;align=left;verticalAlign=middle;spacingLeft=16;whiteSpace=wrap;html=1;" value="&lt;b&gt;[伪代码 · 有效窗与好坏窗筛选]&lt;/b&gt;&lt;br&gt;几何窗 = 30条连续秒摘要 ∧ Δt∈[0.85,1.20]s ∧ 每条 A&amp;gt;0&lt;br&gt;有效窗 = 几何窗 ∧ 每条 S&amp;gt;0 ∧ 每条 render.pass&amp;gt;0&lt;br&gt;PTS 近似桶份额 = Σ(整数桶% × samples)　# 非逐帧真值，不算 P95&lt;br&gt;坏窗：有效 ∧ 120纯份额≥95% → S 最小为主、S/A 次之；每会话最多1窗" vertex="1">
+          <mxGeometry height="150" width="1180" x="60" y="644" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="page-04-good-bad-compare" name="04-流畅与卡顿时段对照">
+    <mxGraphModel page="1" grid="1" gridSize="10" pageWidth="1300" pageHeight="1080">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p04-title" value="同一 PTS 纯 120 子集：三个流畅窗 vs 三个卡顿窗" style="text;fontSize=24;fontStyle=1;align=left;verticalAlign=middle;fontColor=#1f2937;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="24" width="1180" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="p04-subtitle" value="对应 docs/06-无线投屏优化/03-历史无线日志分析.md · 延迟四桶的实际源码阈值为 &lt;1 / &lt;2 / &lt;3 / ≥3 ms" style="text;fontSize=14;align=left;verticalAlign=middle;fontColor=#555555;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="68" width="1180" height="26" as="geometry" />
+        </mxCell>
+        <mxCell id="p04-h0" value="维度" style="rounded=0;fillColor=#f5f5f5;strokeColor=#666666;fontSize=16;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=12;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="112" width="180" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="p04-h1" value="流畅窗 · C02（3 窗）" style="rounded=0;fillColor=#dae8fc;strokeColor=#6c8ebf;fontSize=16;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=12;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="270" y="112" width="500" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="p04-h2" value="卡顿窗 · C05×1 + C03×2" style="rounded=0;fillColor=#f8cecc;strokeColor=#b85450;fontSize=16;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=12;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="800" y="112" width="440" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="p04-d1" value="身份与计数" style="rounded=0;fillColor=#f5f5f5;strokeColor=#666666;fontSize=14;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=12;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="192" width="180" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="p04-g1" value="C02 · 3窗 / A 3608–3627 → S 2752–2869" style="rounded=0;fillColor=#eaf3ff;strokeColor=#6c8ebf;fontSize=14;align=left;verticalAlign=middle;spacingLeft=12;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="270" y="192" width="500" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="p04-b1" value="C05×1 + C03×2 / A 3050–3300 → S 1330–1340" style="rounded=0;fillColor=#f8cecc;strokeColor=#b85450;fontSize=14;align=left;verticalAlign=middle;spacingLeft=12;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="800" y="192" width="440" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="p04-d2" value="设备 PTS" style="rounded=0;fillColor=#f5f5f5;strokeColor=#666666;fontSize=14;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=12;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="284" width="180" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="p04-g2" value="120桶 96.0–96.5% · 均值 8.32ms" style="rounded=0;fillColor=#eaf3ff;strokeColor=#6c8ebf;fontSize=14;align=left;verticalAlign=middle;spacingLeft=12;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="270" y="284" width="500" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="p04-b2" value="120桶 95.1–95.7% · 均值 9.08–9.85ms" style="rounded=0;fillColor=#f8cecc;strokeColor=#b85450;fontSize=14;align=left;verticalAlign=middle;spacingLeft=12;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="800" y="284" width="440" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="p04-d3" value="到达 / 上屏抖动" style="rounded=0;fillColor=#f5f5f5;strokeColor=#666666;fontSize=14;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=12;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="376" width="180" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="p04-g3" value="&gt;34ms：到达 0.7–1.9% · 上屏 0.3–0.7%" style="rounded=0;fillColor=#eaf3ff;strokeColor=#6c8ebf;fontSize=14;align=left;verticalAlign=middle;spacingLeft=12;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="270" y="376" width="500" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="p04-b3" value="&gt;34ms：到达 5.3–8.9% · 上屏 3.8–6.8%" style="rounded=0;fillColor=#f8cecc;strokeColor=#b85450;fontSize=14;align=left;verticalAlign=middle;spacingLeft=12;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="800" y="376" width="440" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="p04-d4" value="队列去向与吞吐" style="rounded=0;fillColor=#f5f5f5;strokeColor=#666666;fontSize=14;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=12;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="468" width="180" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="p04-g4" value="D/A 5.3–9.4% · S/A 75.9–79.4% · 3.81–8.15 Mbps" style="rounded=0;fillColor=#eaf3ff;strokeColor=#6c8ebf;fontSize=14;align=left;verticalAlign=middle;spacingLeft=12;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="270" y="468" width="500" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="p04-b4" value="D/A 49.7–53.0% · S/A 40.6–43.9% · 8.24–10.85 Mbps" style="rounded=0;fillColor=#f8cecc;strokeColor=#b85450;fontSize=14;align=left;verticalAlign=middle;spacingLeft=12;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="800" y="468" width="440" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="p04-d5" value="画布内上屏延迟" style="rounded=0;fillColor=#f5f5f5;strokeColor=#666666;fontSize=14;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=12;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="560" width="180" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="p04-g5" value="≥3ms 桶 58.9–71.5% · 最大 34.8–46.4ms" style="rounded=0;fillColor=#eaf3ff;strokeColor=#6c8ebf;fontSize=14;align=left;verticalAlign=middle;spacingLeft=12;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="270" y="560" width="500" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="p04-b5" value="≥3ms 桶 76.6–87.6% · 最大 47.9–94.4ms" style="rounded=0;fillColor=#f8cecc;strokeColor=#b85450;fontSize=14;align=left;verticalAlign=middle;spacingLeft=12;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="800" y="560" width="440" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="p04-d6" value="硬失败 / 队列峰值" style="rounded=0;fillColor=#f5f5f5;strokeColor=#666666;fontSize=14;fontStyle=1;align=left;verticalAlign=middle;spacingLeft=12;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="652" width="180" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="p04-g6" value="noframe · pipefail · convfail 均 0；qmax=2" style="rounded=0;fillColor=#eaf3ff;strokeColor=#6c8ebf;fontSize=14;align=left;verticalAlign=middle;spacingLeft=12;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="270" y="652" width="500" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="p04-b6" value="noframe · pipefail · convfail 均 0；qmax=2" style="rounded=0;fillColor=#f8cecc;strokeColor=#b85450;fontSize=14;align=left;verticalAlign=middle;spacingLeft=12;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="800" y="652" width="440" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="p04-note" value="选窗前提：有效窗且 PTS 120 桶份额 ≥95%；流畅按 S 最大、卡顿按 S 最小，S 相同比 S/A；每会话最多 1 窗。" style="text;fontSize=14;align=left;verticalAlign=middle;fontColor=#444444;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="736" width="1180" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="p04-w1" value="&lt;b&gt;D/A ≈50% ≠ WiFi 重传&lt;/b&gt;&lt;br&gt;D 是待上屏队列满时顶旧帧" style="rounded=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=15;verticalAlign=middle;spacing=10;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="784" width="280" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="p04-w2" value="&lt;b&gt;≥3ms 桶 ≠ 纯 GPU 耗时&lt;/b&gt;&lt;br&gt;覆盖到达画布→frameSwapped" style="rounded=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=15;verticalAlign=middle;spacing=10;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="370" y="784" width="280" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="p04-w3" value="&lt;b&gt;Mbps 高 ≠ 必然卡&lt;/b&gt;&lt;br&gt;实收 Mbps；坏窗反而更高，无请求码率对照" style="rounded=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=15;verticalAlign=middle;spacing=10;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="680" y="784" width="280" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="p04-w4" value="&lt;b&gt;仍不能归因网络&lt;/b&gt;&lt;br&gt;全为无线；无 USB 对照、无收包/解码分段" style="rounded=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=15;verticalAlign=middle;spacing=10;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="990" y="784" width="280" height="96" as="geometry" />
+        </mxCell>
+        <mxCell id="p04-pseudo" value="&lt;b&gt;[伪代码 · 两个观测时刻与不可见段]&lt;/b&gt;&lt;br&gt;收包/拼帧 → H264Decoder::Push → Present.OnFrameArrived()　# t到达＝解码之后&lt;br&gt;待上屏队列(只留最新) → render → frameSwapped()　# t上屏＝交换回调&lt;br&gt;日志可见：到达/上屏间隔、队列顶帧 D、画布内延迟桶&lt;br&gt;日志不可见：逐帧收包耗时 · 解码耗时 · GPU纯耗时 · TCP重传 · 端到端延迟" style="rounded=1;fillColor=#ffffff;strokeColor=#999999;fontSize=13;fontFamily=Consolas;align=left;verticalAlign=middle;spacingLeft=16;whiteSpace=wrap;html=1;" vertex="1" parent="1">
+          <mxGeometry x="60" y="908" width="1180" height="142" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="page-05-pipeline-probe" name="05-读线程分段探针">
+    <mxGraphModel dx="1762" dy="847" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p5-title" parent="1" style="text;align=left;verticalAlign=middle;fontSize=24;fontStyle=1;fontColor=#1f2937;whiteSpace=wrap;html=1;" value="读线程分段探针：一条串行链路，四段账 + 账外其他" vertex="1">
+          <mxGeometry height="40" width="1180" x="60" y="22" as="geometry" />
+        </mxCell>
+        <mxCell id="p5-subtitle" parent="1" style="text;align=left;fontSize=13;fontColor=#4b5563;whiteSpace=wrap;html=1;" value="对应 docs/06-无线投屏优化/04-读线程分段探针.md｜QS_TRACE_PIPE=1（独立开关）" vertex="1">
+          <mxGeometry height="24" width="1180" x="60" y="64" as="geometry" />
+        </mxCell>
+        <mxCell id="p5-wait" parent="1" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=1.5;fontSize=14;align=left;spacingLeft=14;whiteSpace=wrap;html=1;" value="1 等待 socket 可读&lt;br&gt;waitForReadyRead(50)｜缓存够包时不调用" vertex="1">
+          <mxGeometry height="86" width="360" x="60" y="115" as="geometry" />
+        </mxCell>
+        <mxCell id="p5-read" parent="1" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=1.5;fontSize=14;align=left;spacingLeft=14;whiteSpace=wrap;html=1;" value="2 读取并追加缓存&lt;br&gt;readAll + append｜可一次取回多包字节" vertex="1">
+          <mxGeometry height="86" width="360" x="60" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="p5-packet" parent="1" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=1.5;fontSize=14;align=left;spacingLeft=14;whiteSpace=wrap;html=1;" value="3 收齐完整包并落账&lt;br&gt;Parse + EndPacket｜Push 前快照缓存" vertex="1">
+          <mxGeometry height="86" width="360" x="60" y="345" as="geometry" />
+        </mxCell>
+        <mxCell id="p5-push" parent="1" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=1.5;fontSize=14;align=left;spacingLeft=14;whiteSpace=wrap;html=1;" value="4 同步 Push（含 EAGAIN 重试）&lt;br&gt;发送 / Drain / Wrap / 解码围栏" vertex="1">
+          <mxGeometry height="86" width="360" x="60" y="460" as="geometry" />
+        </mxCell>
+        <mxCell id="p5-emit" parent="1" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=1.5;fontSize=14;align=left;spacingLeft=14;whiteSpace=wrap;html=1;" value="5 同步发帧到画布入口&lt;br&gt;emit SigFrameReady｜DirectConnection 就地 Present" vertex="1">
+          <mxGeometry height="86" width="360" x="60" y="575" as="geometry" />
+        </mxCell>
+        <mxCell id="p5-edge1" edge="1" parent="1" source="p5-wait" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=block;strokeColor=#4d4d4d;strokeWidth=1.5;exitX=0.5;exitY=1;entryX=0.5;entryY=0;fontSize=11;fontColor=#333333;labelBackgroundColor=#ffffff;html=1;" target="p5-read" value="同线程">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p5-edge2" edge="1" parent="1" source="p5-read" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=block;strokeColor=#4d4d4d;strokeWidth=1.5;exitX=0.5;exitY=1;entryX=0.5;entryY=0;fontSize=11;fontColor=#333333;labelBackgroundColor=#ffffff;html=1;" target="p5-packet" value="同线程">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p5-edge3" edge="1" parent="1" source="p5-packet" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=block;strokeColor=#4d4d4d;strokeWidth=1.5;exitX=0.5;exitY=1;entryX=0.5;entryY=0;fontSize=11;fontColor=#333333;labelBackgroundColor=#ffffff;html=1;" target="p5-push" value="同线程">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p5-edge4" edge="1" parent="1" source="p5-push" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=block;strokeColor=#4d4d4d;strokeWidth=1.5;exitX=0.5;exitY=1;entryX=0.5;entryY=0;fontSize=11;fontColor=#333333;labelBackgroundColor=#ffffff;html=1;" target="p5-emit" value="同线程">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p5-m1" parent="1" style="rounded=1;fillColor=#eef5ff;strokeColor=#6c8ebf;dashed=1;fontSize=13;align=left;spacingLeft=14;whiteSpace=wrap;html=1;" value="探针：等待&lt;br&gt;调用 / 成功 / 超时 / 失败｜总、均、最大" vertex="1">
+          <mxGeometry height="86" width="330" x="510" y="115" as="geometry" />
+        </mxCell>
+        <mxCell id="p5-m2" parent="1" style="rounded=1;fillColor=#eef5ff;strokeColor=#6c8ebf;dashed=1;fontSize=13;align=left;spacingLeft=14;whiteSpace=wrap;html=1;" value="探针：读取&lt;br&gt;调用次数、单次字节、均 / 最大｜实收 KB" vertex="1">
+          <mxGeometry height="86" width="330" x="510" y="230" as="geometry" />
+        </mxCell>
+        <mxCell id="p5-m3" parent="1" style="rounded=1;fillColor=#eef5ff;strokeColor=#6c8ebf;dashed=1;fontSize=13;align=left;spacingLeft=14;whiteSpace=wrap;html=1;" value="探针：完整包间隔 / 缓存&lt;br&gt;17 / 34 / 50ms 计数｜剩余与 Socket 可读" vertex="1">
+          <mxGeometry height="86" width="330" x="510" y="345" as="geometry" />
+        </mxCell>
+        <mxCell id="p5-m4" parent="1" style="rounded=1;fillColor=#eef5ff;strokeColor=#6c8ebf;dashed=1;fontSize=13;align=left;spacingLeft=14;whiteSpace=wrap;html=1;" value="探针：解码&lt;br&gt;整次 Push 均 / 最大｜零帧 / 一帧 / 多帧" vertex="1">
+          <mxGeometry height="86" width="330" x="510" y="460" as="geometry" />
+        </mxCell>
+        <mxCell id="p5-m5" parent="1" style="rounded=1;fillColor=#eef5ff;strokeColor=#6c8ebf;dashed=1;fontSize=13;align=left;spacingLeft=14;whiteSpace=wrap;html=1;" value="探针：入队&lt;br&gt;调用次数、均 / 最大｜帧起点差算输出间隔" vertex="1">
+          <mxGeometry height="86" width="330" x="510" y="575" as="geometry" />
+        </mxCell>
+        <mxCell id="p5-link1" edge="1" parent="1" source="p5-wait" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=block;strokeColor=#6c8ebf;strokeWidth=1.2;dashed=1;exitX=1;exitY=0.5;fontSize=11;fontColor=#1f5a8a;labelBackgroundColor=#ffffff;html=1;entryX=0;entryY=0.3209;entryDx=0;entryDy=0;" target="p5-m1" value="计时">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p5-link2" edge="1" parent="1" source="p5-read" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=block;strokeColor=#6c8ebf;strokeWidth=1.2;dashed=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;fontSize=11;fontColor=#1f5a8a;labelBackgroundColor=#ffffff;html=1;" target="p5-m2" value="计时">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p5-link3" edge="1" parent="1" source="p5-packet" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=block;strokeColor=#6c8ebf;strokeWidth=1.2;dashed=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;fontSize=11;fontColor=#1f5a8a;labelBackgroundColor=#ffffff;html=1;" target="p5-m3" value="快照">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p5-link4" edge="1" parent="1" source="p5-push" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=block;strokeColor=#6c8ebf;strokeWidth=1.2;dashed=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;fontSize=11;fontColor=#1f5a8a;labelBackgroundColor=#ffffff;html=1;" target="p5-m4" value="计时">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p5-link5" edge="1" parent="1" source="p5-emit" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=block;strokeColor=#6c8ebf;strokeWidth=1.2;dashed=1;exitX=1;exitY=0.5;entryX=0;entryY=0.5;fontSize=11;fontColor=#1f5a8a;labelBackgroundColor=#ffffff;html=1;" target="p5-m5" value="计时">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p5-b1" parent="1" style="rounded=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=13;align=left;spacingLeft=14;whiteSpace=wrap;html=1;" value="边界 ①　等待 ≠ 网络 RTT&lt;br&gt;含 Qt 与系统唤醒、调度及隧道影响；只能回答读线程等了多久。" vertex="1">
+          <mxGeometry height="128" width="350" x="910" y="115" as="geometry" />
+        </mxCell>
+        <mxCell id="p5-b2" parent="1" style="rounded=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=13;align=left;spacingLeft=14;whiteSpace=wrap;html=1;" value="边界 ②　Push ≠ 单纯解码&lt;br&gt;包含发包、重试、Drain、Wrap 与围栏；不能拆到 FFmpeg 内部。" vertex="1">
+          <mxGeometry height="128" width="350" x="910" y="258" as="geometry" />
+        </mxCell>
+        <mxCell id="p5-b3" parent="1" style="rounded=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=13;align=left;spacingLeft=14;whiteSpace=wrap;html=1;" value="边界 ③　围栏只是解码的子集&lt;br&gt;实等才计时；反映 CPU 等 GPU 写完，不是 GPU 纯计算时间。" vertex="1">
+          <mxGeometry height="128" width="350" x="910" y="401" as="geometry" />
+        </mxCell>
+        <mxCell id="p5-b4" parent="1" style="rounded=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=13;align=left;spacingLeft=14;spacingRight=10;whiteSpace=wrap;html=1;" value="边界 ④　入队 ≠ 上屏，日志 ≠ 端到端&lt;br&gt;emit 只到画布入口；没有采集 / 显示端时间与内核、ADB 积压。" vertex="1">
+          <mxGeometry height="125" width="350" x="910" y="544" as="geometry" />
+        </mxCell>
+        <mxCell id="p5-code" parent="1" style="rounded=1;fillColor=#ffffff;strokeColor=#666666;fontFamily=Consolas;fontSize=13;align=left;spacingLeft=14;verticalAlign=middle;whiteSpace=wrap;html=1;" value="&lt;b&gt;关键时间账（伪代码）&lt;/b&gt;&lt;br&gt;gap   = t_BeginEmit[i] - t_BeginEmit[i-1]&lt;br&gt;other = gap - (emit + wait + read + decode)&lt;br&gt;fence 是 decode 的子集，不重复相加" vertex="1">
+          <mxGeometry height="105" width="780" x="60" y="690" as="geometry" />
+        </mxCell>
+        <mxCell id="p5-footer" parent="1" style="text;align=left;fontSize=12;fontColor=#4b5563;whiteSpace=wrap;html=1;" value="窗口：EndEmit 到点满 1 秒才打印｜每窗口保留 Top3 长间隔现场｜断开不补打｜阈值计数不是分位数" vertex="1">
+          <mxGeometry height="24" width="1180" x="60" y="812" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="page-06-pipeline-probe-boundary" name="06-分段探针开关与观测边界">
+    <mxGraphModel dx="1762" dy="847" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p6-title" parent="1" style="text;align=left;verticalAlign=middle;fontSize=24;fontStyle=1;fontColor=#1f2937;whiteSpace=wrap;html=1;" value="分段探针：独立开关、线程生命周期与观测边界" vertex="1">
+          <mxGeometry height="40" width="1180" x="60" y="22" as="geometry" />
+        </mxCell>
+        <mxCell id="p6-subtitle" parent="1" style="text;align=left;fontSize=13;fontColor=#4b5563;whiteSpace=wrap;html=1;" value="对应 docs/06-无线投屏优化/04-读线程分段探针.md｜只用一个 QElapsedTimer 计时，不接管解码器所有权" vertex="1">
+          <mxGeometry height="24" width="1180" x="60" y="64" as="geometry" />
+        </mxCell>
+        <mxCell id="p6-env" parent="1" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=1.5;fontSize=14;align=center;verticalAlign=middle;spacing=10;whiteSpace=wrap;html=1;" value="① 设置独立开关&lt;br&gt;启动前 QS_TRACE_PIPE=1｜构造时只读一次" vertex="1">
+          <mxGeometry height="110" width="290" x="60" y="120" as="geometry" />
+        </mxCell>
+        <mxCell id="p6-check" parent="1" style="rhombus;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=1.5;fontSize=14;fontStyle=1;whiteSpace=wrap;html=1;" value="读取值 == 1？" vertex="1">
+          <mxGeometry height="134" width="180" x="440" y="108" as="geometry" />
+        </mxCell>
+        <mxCell id="p6-on" parent="1" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=1.5;fontSize=14;align=center;verticalAlign=middle;spacing=10;whiteSpace=wrap;html=1;" value="② 开启路径&lt;br&gt;分配 State｜Start() 启动同一个 QElapsedTimer 并归零" vertex="1">
+          <mxGeometry height="120" width="250" x="680" y="115" as="geometry" />
+        </mxCell>
+        <mxCell id="p6-run" parent="1" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=1.5;fontSize=14;align=center;verticalAlign=middle;spacing=10;whiteSpace=wrap;html=1;" value="③ 读线程打点（同一线程）&lt;br&gt;等待 / 读取 / 完整包 / Push / 发帧｜进出各取时刻" vertex="1">
+          <mxGeometry height="120" width="285" x="975" y="115" as="geometry" />
+        </mxCell>
+        <mxCell id="p6-off" parent="1" style="rounded=1;fillColor=#ffffff;strokeColor=#6c8ebf;dashed=1;strokeWidth=1.2;fontSize=13;align=center;verticalAlign=middle;spacing=10;whiteSpace=wrap;html=1;" value="关闭路径：接口先判空返回&lt;br&gt;无 State、无计时器、无 [pipe] / [stall]" vertex="1">
+          <mxGeometry height="100" width="440" x="310" y="310" as="geometry" />
+        </mxCell>
+        <mxCell id="p6-e1" edge="1" parent="1" source="p6-env" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=block;strokeColor=#4d4d4d;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;fontSize=12;fontColor=#333333;labelBackgroundColor=#ffffff;html=1;" target="p6-check" value="读取一次">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p6-e2" edge="1" parent="1" source="p6-check" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=block;strokeColor=#4d4d4d;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;fontSize=12;fontColor=#333333;labelBackgroundColor=#ffffff;html=1;" target="p6-on" value="是">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p6-e3" edge="1" parent="1" source="p6-on" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=block;strokeColor=#4d4d4d;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;fontSize=12;fontColor=#333333;labelBackgroundColor=#ffffff;html=1;" target="p6-run" value="计时">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p6-e4" edge="1" parent="1" source="p6-check" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=block;strokeColor=#4d4d4d;strokeWidth=1.5;exitX=0.5;exitY=1;entryX=0.5;entryY=0;fontSize=12;fontColor=#333333;labelBackgroundColor=#ffffff;html=1;" target="p6-off" value="否｜保持关闭">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p6-code" parent="1" style="rounded=1;fillColor=#ffffff;strokeColor=#666666;fontFamily=Consolas;fontSize=12;align=left;spacingLeft=14;spacingTop=10;verticalAlign=top;whiteSpace=wrap;html=1;" value="&lt;b&gt;关键伪代码（口径示意）&lt;/b&gt;&lt;br&gt;probe = (QS_TRACE_PIPE == 1) ? State() : null&lt;br&gt;Start(): timer.start(); reset(all)&lt;br&gt;&lt;br&gt;BeginEmit():&lt;br&gt;　gap = now() - prevEmit&lt;br&gt;　other = gap - present - wait - read - decode&lt;br&gt;　prevEmit = now(); reset(segment)&lt;br&gt;EndEmit():&lt;br&gt;　present += now() - emitStart&lt;br&gt;　if now() - windowStart &gt;= 1s:&lt;br&gt;　　printWindow(); reset(window)" vertex="1">
+          <mxGeometry height="290" width="600" x="60" y="430" as="geometry" />
+        </mxCell>
+        <mxCell id="p6-r1" parent="1" style="rounded=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=13;align=left;spacingLeft=14;spacingRight=10;whiteSpace=wrap;html=1;" value="&lt;b&gt;开启时的观察者效应&lt;/b&gt;&lt;br&gt;每个括号取时刻；每窗口 11 行摘要 + 最多 10 行异常；打印可能落进下一段 other 并制造抖动。" vertex="1">
+          <mxGeometry height="105" width="550" x="710" y="430" as="geometry" />
+        </mxCell>
+        <mxCell id="p6-r2" parent="1" style="rounded=1;fillColor=#eef5ff;strokeColor=#6c8ebf;dashed=1;fontSize=13;align=left;spacingLeft=14;spacingRight=10;whiteSpace=wrap;html=1;" value="&lt;b&gt;关闭开关时仍发生&lt;/b&gt;&lt;br&gt;包装函数调用、参数传递、指针判空；并非零指令，但没有 State、计时器、探针输出。" vertex="1">
+          <mxGeometry height="105" width="550" x="710" y="550" as="geometry" />
+        </mxCell>
+        <mxCell id="p6-r3" parent="1" style="rounded=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=13;align=left;spacingLeft=14;spacingRight=10;whiteSpace=wrap;html=1;" value="&lt;b&gt;这些仍不能回答&lt;/b&gt;&lt;br&gt;内核 / TCP / ADB 队列与窗口积压、GPU 纯耗时、WiFi / TCP 重传、采集到上屏的端到端延迟。" vertex="1">
+          <mxGeometry height="130" width="550" x="710" y="670" as="geometry" />
+        </mxCell>
+        <mxCell id="p6-footer" parent="1" style="text;align=left;fontSize=12;fontColor=#4b5563;whiteSpace=wrap;html=1;" value="只作独立复核轮，不能与安静主测同轮混用｜样本是计数 / 总和 / 均值 / 最大值，不反推分位数" vertex="1">
+          <mxGeometry height="24" width="1180" x="60" y="816" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
