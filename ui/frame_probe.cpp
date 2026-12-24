@@ -208,11 +208,6 @@ void FrameProbe::MarkNoFramePass()
     no_frame_.ref();
 }
 
-void FrameProbe::MarkTaken()
-{
-    frames_taken_.ref();
-}
-
 // 队列水位：一直顶在 5 说明入队快于出队，丢帧不可避免
 void FrameProbe::OnQueueDepth(int depth)
 {
@@ -410,13 +405,6 @@ void FrameProbe::ReportSecond()
     fps_last_arrived_ = arrived;
     fps_last_swapped_ = swapped;
     fps_ = qRound(second_swapped * 1000000.0 / elapsed);
-
-    // 取走但没上屏：窗口被遮挡 / 最小化 / 正在重建时，帧被 synchronize 拿走却没能画出来。
-    // 这既不是我们的性能问题，也不是"被新帧顶掉"，必须单独计数，否则丢帧率会被它污染
-    const int taken = frames_taken_.loadRelaxed();
-    const int second_taken = taken - fps_last_taken_;
-    fps_last_taken_ = taken;
-    const int second_unshown = qMax(0, second_taken - second_swapped);
 
     // 渲染 pass 的去向（提到 1s 行之前读，两行日志用同一批数）
     const int passes = render_pass_.fetchAndStoreRelaxed(0);

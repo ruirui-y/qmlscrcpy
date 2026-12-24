@@ -101,7 +101,6 @@ public:
     // 队列深度：界面里改了立刻生效，不用重连
     void SetPendingMax(int frames) { pending_max_.store(qBound(0, frames, kQueueMaxLimit)); }
     int PendingMax() const { return pending_max_.load(); }
-    void MarkTaken() { probe_->MarkTaken(); }
     void NotifyClick(const QPointF &item_pos, const QPoint &device_pos);                        // 按下时通知界面画标记（顺带记日志）
     // 渲染 pass 去向：这四种计数是用来区分"画完没交换"和"提前 return"的
     void MarkRenderPass() { probe_->MarkRenderPass(); }

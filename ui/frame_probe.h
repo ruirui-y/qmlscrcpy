@@ -54,7 +54,6 @@ public:
     // ---- 视频线程 ----
     FrameArrival OnFrameArrived();                                                              // 到帧统一入口：取时刻、算间隔、分档、建追踪记录
     void MarkArrived();
-    void MarkTaken();                                                                           // 被 synchronize 取走（取走 ≠ 上屏，窗口不可见会卡在这一步）
     void MarkDropped();
     void OnReplaced(const FrameTracePtr &trace, qint64 alive_us);                               // 被新帧顶掉的旧帧
     // 渲染 pass 的去向：区分"画完了但没交换"和"提前 return"，别再把三种情况混成一个数
@@ -108,12 +107,11 @@ private:
     FrameTracePtr swapped_trace_;                                                               // 刚提交完、等着打印的那一帧
 
     QAtomicInt frames_arrived_;
-    QAtomicInt frames_taken_{0};
     QAtomicInt render_pass_{0};                                                                 // 进入 render 的次数
     QAtomicInt render_drawn_{0};                                                                // 画完并提交的次数
     QAtomicInt pipe_fail_{0};                                                                   // 管线未就绪就返回
     QAtomicInt conv_fail_{0};                                                                   // 转色失败
-    QAtomicInt no_frame_{0};                                                                    // 没有待画帧的空 pass                                                                // 取走计数：和上屏数的差就是"取走但没画出来"
+    QAtomicInt no_frame_{0};                                                                    // 没有待画帧的空 pass
     QAtomicInt frames_swapped_{0};
     QAtomicInt frames_dropped_{0};
     QAtomicInt lat_lt1_{0};
@@ -129,7 +127,6 @@ private:
     QAtomicInt swap_17_34_{0};
     QAtomicInt swap_gt34_{0};
 
-    int fps_last_taken_ = 0;                                                                    // 上一次结算时的取走总数
     qint64 last_swap_us_ = 0;
     qint64 last_pts_us_ = 0;                                                                    // 上一帧的设备端 PTS，算手机出帧间隔
     qint64 pts_sum_us_ = 0;                                                                     // 这一秒的 PTS 间隔累计，算平均

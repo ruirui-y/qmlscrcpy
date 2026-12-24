@@ -261,7 +261,6 @@ void VideoRhiRenderer::synchronize(QQuickRhiItem *item)
     {
         return;
     }
-    item_->MarkTaken();                                                                         // 记一笔"取走"：窗口不可见时这帧画不出来，不能算成丢帧
     if (trace)
     {
         trace->taken_us = item_->ClockUs();
