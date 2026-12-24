@@ -88,6 +88,10 @@ bool VideoReader::FillBuffer(QByteArray &buffer, int read_pos, int want, QString
             if (socket_->state() != QAbstractSocket::ConnectedState)
             {
                 *reason = QStringLiteral("视频连接断开：%1").arg(socket_->errorString());
+                if (!stop_.load())
+                {
+                    emit SigTransportLost();
+                }
                 return false;
             }
             continue;

@@ -148,6 +148,7 @@ private:
     void SendControl(const QByteArray &message);                                                // 把画布翻好的输入消息写进控制 socket
     void TearDown();                                                                            // 停线程、关解码器、拆隧道
     void SetStatus(const QString &status);
+    void ConnectDevice(const QString &serial, bool allow_direct);
 
     QString status_;                                                                            // 给界面绑定的状态文字
     bool wifi_busy_ = false;                                                                    // 正在后台切无线，期间不接受第二次点击

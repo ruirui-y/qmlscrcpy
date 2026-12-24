@@ -1,4 +1,5 @@
 #include "session/server_args.h"
+#include "adb/adb_args.h"
 
 #include <QtGlobal>
 
@@ -8,13 +9,30 @@ namespace qsc::session
 // 把参数结构体拼成 scrcpy-server 的启动参数
 QStringList ServerArgs::Build(const ServerParams &params)
 {
-    QStringList args;
+    return BuildDirect(params, {}, {}, {});
+}
 
-    // 前三段是 app_process 的固定套路：classpath、占位目录、主类名
-    args << QStringLiteral("CLASSPATH=%1").arg(params.server_remote_path_);
+QStringList ServerArgs::BuildDirect(const ServerParams &params, const QString &bridge, const QString &host,
+                                    const QByteArray &proof_digest)
+{
+    QStringList args;
+    QString classpath = params.server_remote_path_;
+    if (!bridge.isEmpty())
+    {
+        classpath += QLatin1Char(':') + bridge;
+    }
+    args << QStringLiteral("CLASSPATH=%1").arg(classpath);
     args << QStringLiteral("app_process");
     args << QStringLiteral("/");
-    args << QStringLiteral("com.genymobile.scrcpy.Server");
+    if (bridge.isEmpty())
+    {
+        args << QStringLiteral("com.genymobile.scrcpy.Server");
+    }
+    else
+    {
+        args << QStringLiteral("qsc.direct.VideoBridge") << host << QString::fromLatin1(proof_digest)
+             << adb::AdbArgs::SocketName(params.scid_);
+    }
     args << params.server_version_;
 
     if (!params.log_level_.isEmpty())

@@ -29,6 +29,7 @@ public:
     void Stop();
 
 signals:
+    void SigTransportLost();                                                                    // 视频套接字断开，不含主动停止和解码错误
     void SigFrameReady(qsc::stream::Frame frame);                                               // 每解出一帧发一次；接收方用直连，跑在本线程
     void SigFailed(QString reason);                                                             // 读或解码出错，连接实质上不可用了
     void SigEnded();                                                                            // 线程正常退出（收到 Stop 或者对端断开）

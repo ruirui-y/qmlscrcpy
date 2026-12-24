@@ -605,6 +605,11 @@ void DeviceController::RefreshDevices()
 // 同步建链并接到画布上，会阻塞一两秒
 void DeviceController::Connect(const QString &serial)
 {
+    ConnectDevice(serial, true);
+}
+
+void DeviceController::ConnectDevice(const QString &serial, bool allow_direct)
+{
     if (serial.trimmed().isEmpty())
     {
         SetStatus(QStringLiteral("先填序列号"));
@@ -639,6 +644,7 @@ void DeviceController::Connect(const QString &serial)
     // 无线才采样 WiFi 健康状态；有线不显示这一块
     if (video_profile_ == QStringLiteral("wireless"))
     {
+        params.direct_video_ = allow_direct && settings.DirectVideo();
         wifi_status_.Start(params.serial_);
     }
     else
@@ -664,6 +670,7 @@ void DeviceController::ApplyConnected(const qsc::session::ConnectResult &result)
 {
     if (!result.ok_)
     {
+        wifi_status_.Stop();
         SetStatus(QStringLiteral("连接失败：%1").arg(result.error_));
         TearDown();
         return;
@@ -702,10 +709,29 @@ void DeviceController::ApplyConnected(const qsc::session::ConnectResult &result)
     // 直连：Present 跑在视频线程里，不吃 GUI 线程的事件循环
     QObject::connect(reader_, &qsc::stream::VideoReader::SigFrameReady, surface, &VideoItem::Present,
                      Qt::DirectConnection);
-    QObject::connect(reader_, &qsc::stream::VideoReader::SigFailed, this, [this](const QString &reason)
+    const QPointer<qsc::stream::VideoReader> current(reader_);
+    QObject::connect(reader_, &qsc::stream::VideoReader::SigFailed, this, [this, current](const QString &reason)
     {
-        SetStatus(QStringLiteral("视频出错：%1").arg(reason));
+        if (current && current == reader_)
+        {
+            SetStatus(QStringLiteral("视频出错：%1").arg(reason));
+        }
     });
+    if (result.used_direct_)
+    {
+        // 只处理当前连接的传输中断。用户断开、旧会话迟到的信号、解码失败都不重连。
+        QObject::connect(reader_, &qsc::stream::VideoReader::SigTransportLost, this, [this, current]()
+        {
+            if (!current || current != reader_ || !connected_)
+            {
+                return;
+            }
+            qWarning() << "[direct] 视频直连中断，通过 ADB 重建一次会话";
+            const QString serial = device_name_;
+            Disconnect();
+            ConnectDevice(serial, false);
+        }, Qt::QueuedConnection);
+    }
     // 队列深度是渲染侧行为，连接时按配置推一次；界面里改了会立刻再推
     surface->SetPendingMax(AppSettings().QueueDepth());
 
@@ -766,7 +792,8 @@ void DeviceController::ApplyConnected(const qsc::session::ConnectResult &result)
                   .arg(result.device_name_)
                   .arg(result.frame_size_.width())
                   .arg(result.frame_size_.height())
-                  .arg(result.used_forward_ ? QStringLiteral("  forward") : QString()));
+                  .arg(result.used_direct_ ? QStringLiteral("  视频直连 TLS")
+                                           : result.used_forward_ ? QStringLiteral("  forward") : QString()));
 }
 
 // 断开并回到未连接状态

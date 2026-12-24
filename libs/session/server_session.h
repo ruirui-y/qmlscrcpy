@@ -2,7 +2,6 @@
 
 #include <QByteArray>
 #include <QSize>
-#include <QByteArray>
 #include <QString>
 #include <QTcpServer>
 
@@ -19,6 +18,7 @@ struct ConnectResult
 {
     bool ok_ = false;                                                                           // 整套流程是否走通
     QString error_;                                                                             // 失败原因，失败时才有值
+    bool used_direct_ = false;
     bool used_forward_ = false;                                                                 // true 说明 reverse 失败后降级到了 forward
     QString device_name_;                                                                       // 服务端上报的设备型号
     QSize frame_size_;                                                                          // 视频帧尺寸，设备旋转前
@@ -42,6 +42,11 @@ public:
     bool SendControl(const QByteArray &message);                                                // 往控制 socket 写一条消息；没连上返回 false
 
 private:
+    ConnectResult StartAttempt(const QString &direct_host);
+    bool StartDirect(const QString &host, QString *error);
+    bool AcceptAuxiliary(ConnectResult *result);
+    QString TunnelName() const;
+    bool direct_mode_ = false;
     bool PushServer(QString *error);                                                            // 把 server jar 推到设备上
     bool SetUpTunnel(QString *error);                                                           // 挂 adb 隧道：先 reverse，失败降级 forward
 

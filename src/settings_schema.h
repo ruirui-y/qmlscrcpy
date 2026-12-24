@@ -70,7 +70,9 @@ inline constexpr SettingEntry kSettings[] = {
      "帧率上限：0 = 不限；应用锁 60Hz 时设 120 也只有 58 帧", false, 0, 240},
 
     {"video_wireless/bit_rate", "6000000", SettingKind::Int, "video_wireless",
-     "无线单独一套（串号里带冒号就用这组）：6M 在局域网下够用且不排队", false, 100000, 100000000},
+     "无线连接的视频码率，单位 bps", false, 100000, 100000000},
+    {"video_wireless/direct_video", "true", SettingKind::Bool, "video_wireless",
+     "无线 IPv4 优先用 TLS 直连视频，失败自动回退 ADB。设为 false 可固定走 ADB", false, kNoLimit, kNoLimit},
     {"video_wireless/max_fps", "0", SettingKind::Int, "video_wireless", "同上，无线连接的帧率上限；0 = 不限", false,
      0, 240},
 

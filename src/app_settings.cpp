@@ -495,6 +495,11 @@ QString AppSettings::VideoProfile(const QString &serial)
     return serial.contains(QLatin1Char(':')) ? QStringLiteral("wireless") : QStringLiteral("wired");
 }
 
+bool AppSettings::DirectVideo() const
+{
+    return GetBool("video_wireless/direct_video");
+}
+
 int AppSettings::VideoBitRate(const QString &profile) const
 {
     const QByteArray key = QStringLiteral("video_%1/bit_rate")

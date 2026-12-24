@@ -124,6 +124,7 @@ add_custom_command(TARGET QmlScrcpy POST_BUILD
     COMMENT "拷贝 Tools（adb.exe 与两个 DLL）到输出目录"
 )
 
+qs_deploy_direct(QmlScrcpy)
 qs_deploy_ffmpeg(QmlScrcpy)
 
 # QSB 着色器拷到 exe 旁边的 shaders/：渲染器运行时按 appDir/shaders/*.qsb 加载

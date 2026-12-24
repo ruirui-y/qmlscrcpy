@@ -29,6 +29,7 @@ struct ServerParams
     quint32 scid_ = 0xFFFFFFFFu;                                                                // socket 名后缀；0xFFFFFFFF 表示由连接层自己抽一个
     bool use_reverse_ = true;                                                                   // true：先 reverse，失败再降级 forward
     bool tunnel_forward_ = false;                                                               // 由连接流程决定，不在界面上配
+    bool direct_video_ = false;                                                                // 无线优先尝试 TLS 直连视频
     quint16 local_port_ = 27183;
     bool audio_ = false;                                                                        // 是否要音频流（服务端会多开一条 socket）
     quint32 audio_bit_rate_ = 128000;                                                           // 音频比特率，bit/s
@@ -45,6 +46,8 @@ struct ServerParams
 class ServerArgs
 {
 public:
+    static QStringList BuildDirect(const ServerParams &params, const QString &bridge, const QString &host,
+                                   const QByteArray &proof_digest);
     static QStringList Build(const ServerParams &params);                                       // 拼出完整参数列表
 };
 

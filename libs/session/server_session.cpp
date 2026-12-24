@@ -1,6 +1,10 @@
 #include "session/server_session.h"
 
 #include "base/log.h"
+#include "session/direct_video.h"
+
+#include <QCryptographicHash>
+#include <QSslSocket>
 
 #include <QCoreApplication>
 #include <QDebug>
@@ -48,14 +52,27 @@ ServerSession::~ServerSession()
 // 同步建链：推 server、建隧道、起进程、连两个 socket、读设备信息
 ConnectResult ServerSession::Start()
 {
-    // 整套流程：
-    //
-    //   push ─▶ reverse ──成功──▶ listen ──▶ 读设备信息 ──▶ 等控制连接 ──┐
-    //              │                                                   ├─▶ 交回两条 socket
-    //              └──失败──▶ forward ─▶ execute ─▶ 建两条连接 ─▶ 读设备信息
-    //
-    // 两条路径的顺序不一样，是为了绕开服务端和 adb 转发的两处阻塞行为，
-    // 具体原因写在 AcceptForReverse 和 ConnectForForward 里。
+    if (params_.direct_video_ && params_.use_reverse_ && params_.control_)
+    {
+        const QString host = direct::DeviceHost(params_.serial_);
+        if (!host.isEmpty())
+        {
+            ConnectResult result = StartAttempt(host);
+            if (result.ok_)
+            {
+                return result;
+            }
+            qWarning() << "[direct] 直连失败，回退 ADB" << result.error_;
+            // 上一次服务可能已删除 jar。重新推送并换一个 socket 名，避免串入迟到的连接。
+            params_.scid_ = kScidUnset;
+        }
+    }
+    return StartAttempt({});
+}
+
+ConnectResult ServerSession::StartAttempt(const QString &direct_host)
+{
+    direct_mode_ = !direct_host.isEmpty();
     ConnectResult result;
 
     // 不传 scid 服务端会自己抽一个，我们就不知道 socket 名；这里先定死一个
@@ -83,7 +100,8 @@ ConnectResult ServerSession::Start()
         Stop();
         return result;
     }
-    if (!StartServerProcess(&error))
+    const bool started = direct_mode_ ? StartDirect(direct_host, &error) : StartServerProcess(&error);
+    if (!started)
     {
         result.error_ = error;
         Stop();
@@ -97,8 +115,9 @@ ConnectResult ServerSession::Start()
 
     result.ok_ = true;
     result.used_forward_ = forward_mode_;
+    result.used_direct_ = direct_mode_;
     qInfo() << "[session] 连接完成：" << result.device_name_ << result.frame_size_
-            << (forward_mode_ ? "forward" : "reverse") << "耗时" << timer.elapsed() << "ms";
+            << (direct_mode_ ? "direct-tls" : forward_mode_ ? "forward" : "reverse") << "耗时" << timer.elapsed() << "ms";
     return result;
 }
 
@@ -130,12 +149,13 @@ bool ServerSession::SetUpTunnel(QString *error)
 {
     if (params_.use_reverse_)
     {
-        const QStringList reverse_args = adb::AdbArgs::Reverse(params_.serial_, SocketName(), params_.local_port_);
+        const QStringList reverse_args = adb::AdbArgs::Reverse(params_.serial_, TunnelName(), params_.local_port_);
         const adb::AdbResult reversed = adb::Run(reverse_args);
 
         // reverse 设好后是本机先 listen，设备连过来
         if (reversed.Ok())
         {
+            tunnel_enabled_ = true;
             if (!server_socket_.listen(QHostAddress::LocalHost, params_.local_port_))
             {
                 *error = QStringLiteral("本机监听 %1 端口失败：%2")
@@ -144,11 +164,15 @@ bool ServerSession::SetUpTunnel(QString *error)
                 return false;
             }
             forward_mode_ = false;
-            tunnel_enabled_ = true;
             qInfo() << "[session] adb reverse 就绪，本机已监听" << params_.local_port_;
             return true;
         }
 
+        if (direct_mode_)
+        {
+            *error = QStringLiteral("辅助通道 reverse 建立失败");
+            return false;
+        }
         // 国产机 reverse 会报 more than one device（USB+无线两条通道），照样降级 forward
         qWarning() << "[session] adb reverse 失败，降级 forward："
                    << reversed.ErrorText();
@@ -166,6 +190,44 @@ bool ServerSession::SetUpTunnel(QString *error)
     forward_mode_ = true;
     tunnel_enabled_ = true;
     qInfo() << "[session] adb forward 就绪";
+    return true;
+}
+
+QString ServerSession::TunnelName() const
+{
+    return direct_mode_ ? SocketName() + QStringLiteral("_adb") : SocketName();
+}
+
+bool ServerSession::StartDirect(const QString &host, QString *error)
+{
+    const QString jar = QCoreApplication::applicationDirPath() + QStringLiteral("/qsc-direct.jar");
+    const QString remote = QStringLiteral("/data/local/tmp/qsc-direct.jar");
+    if (!QSslSocket::supportsSsl() || !QFileInfo(jar).isFile())
+    {
+        *error = QStringLiteral("缺少 TLS 后端或 qsc-direct.jar");
+        return false;
+    }
+    if (!adb::Run(adb::AdbArgs::Push(params_.serial_, jar, remote), 5000).Ok())
+    {
+        *error = QStringLiteral("直连桥接程序推送失败");
+        return false;
+    }
+
+    const auto proof = direct::NewProof();
+    const auto digest = QCryptographicHash::hash(proof, QCryptographicHash::Sha256).toBase64();
+    auto launch = ServerArgs::BuildDirect(params_, remote, host, digest);
+    server_process_ = adb::StartLongRunning(adb::AdbArgs::Shell(params_.serial_, launch), error);
+    if (!server_process_)
+    {
+        return false;
+    }
+    video_socket_ = direct::Connect(server_process_, host, proof, error);
+    if (!video_socket_)
+    {
+        DrainServerOutput();
+        *error += QStringLiteral("，服务端输出：%1").arg(ServerOutputTail());
+        return false;
+    }
     return true;
 }
 
@@ -200,6 +262,10 @@ bool ServerSession::StartServerProcess(QString *error)
 // 拿到视频和控制两个 socket，两种模式的连接顺序不同
 bool ServerSession::ConnectSockets(ConnectResult *result)
 {
+    if (direct_mode_)
+    {
+        return ReadInfo(video_socket_, result) && AcceptAuxiliary(result);
+    }
     if (forward_mode_)
     {
         return ConnectForForward(result);
@@ -235,6 +301,11 @@ bool ServerSession::AcceptForReverse(ConnectResult *result)
         return false;
     }
 
+    return AcceptAuxiliary(result);
+}
+
+bool ServerSession::AcceptAuxiliary(ConnectResult *result)
+{
     // 开了音频时，设备会在视频之后先连一条音频 socket。它开头是 4 字节编码器 FourCC（"opus"），
     // 不是包，所以先把这 4 字节读掉，剩下的包流留给 AudioReader
     if (params_.audio_)
@@ -351,6 +422,7 @@ bool ServerSession::ConnectForForward(ConnectResult *result)
         }
 
         delete video;
+        delete audio;
         delete control;
         QThread::msleep(kForwardConnectIntervalMs);
     }
@@ -384,7 +456,7 @@ bool ServerSession::ReadAudioMeta(QTcpSocket *socket, ConnectResult *result)
             result->error_ = QStringLiteral("读取音频编码器标识超时，只收到 %1/4 字节").arg(buffer.size());
             return false;
         }
-        if (!socket->waitForReadyRead(kInfoPollMs)
+        if (socket->bytesAvailable() == 0 && !socket->waitForReadyRead(kInfoPollMs)
             && socket->state() != QAbstractSocket::ConnectedState)
         {
             result->error_ = QStringLiteral("读取音频编码器标识时连接断开");
@@ -432,7 +504,7 @@ bool ServerSession::ReadInfo(QTcpSocket *socket, ConnectResult *result)
                                  .arg(kInfoBytes);
             return false;
         }
-        if (!socket->waitForReadyRead(kInfoPollMs)
+        if (socket->bytesAvailable() == 0 && !socket->waitForReadyRead(kInfoPollMs)
             && socket->state() != QAbstractSocket::ConnectedState)
             {
             result->error_ = QStringLiteral("读取设备信息时连接断开");
@@ -513,7 +585,7 @@ void ServerSession::RemoveTunnel()
     }
     else
     {
-        adb::Run(adb::AdbArgs::ReverseRemove(params_.serial_, SocketName()), 5000);
+        adb::Run(adb::AdbArgs::ReverseRemove(params_.serial_, TunnelName()), 5000);
     }
     tunnel_enabled_ = false;
 }
@@ -556,6 +628,10 @@ void ServerSession::Stop()
     }
 
     server_socket_.close();
+    while (server_socket_.hasPendingConnections())
+    {
+        delete server_socket_.nextPendingConnection();
+    }
 
     if (server_process_ != nullptr)
     {
