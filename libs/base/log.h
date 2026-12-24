@@ -23,6 +23,14 @@ struct LogConfig
     int keep_days = 15;                                                                         // 只保留最近几天的日志，更老的启动时删掉
 };
 
+struct LogTimings
+{
+    qint64 file_us = 0;                                                                        // 本次取数前单批文件输出最长耗时
+    qint64 output_us = 0;                                                                      // 原 Qt 消息处理器单批最长耗时
+};
+
+LogTimings TakeLogTimings();
+void ShutdownLogging();
 void Init(const LogConfig &config);                                                             // 装 message handler，之后所有 qDebug 都走它
 LogLevel ParseLevel(const QString &text);                                                       // "debug"/"info"/"warning"/"critical"
 

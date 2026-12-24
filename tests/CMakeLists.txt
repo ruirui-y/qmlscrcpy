@@ -16,6 +16,11 @@ function(qs_deploy_qt_runtime target)
 endfunction()
 
 # 每个测试文件一个可执行文件，ctest 里按名字单独跑
+add_executable(tst_logging tst_logging.cpp)
+target_link_libraries(tst_logging PRIVATE qsc_base Qt6::Test)
+add_test(NAME logging COMMAND tst_logging)
+qs_deploy_qt_runtime(tst_logging)
+
 add_executable(tst_protocol tst_protocol.cpp)
 target_link_libraries(tst_protocol PRIVATE qsc_protocol Qt6::Test)
 add_test(NAME protocol COMMAND tst_protocol)

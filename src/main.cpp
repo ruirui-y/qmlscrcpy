@@ -284,6 +284,7 @@ int main(int argc, char *argv[])
     const int exit_code = app.exec();
 
     CleanupOnExit(controller);
+    qsc::base::ShutdownLogging();
 
 #ifdef _WIN32
     // 场景图和 RHI 的析构会卡死：GUI 线程等渲染线程，等了 60 秒也不返回（见 docs/开发日志 P45）。
