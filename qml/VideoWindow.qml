@@ -92,6 +92,10 @@ Window
                 {
                     let text = deviceController.deviceName.length > 0
                             ? deviceController.deviceName : qsTr("未连接")
+                    if (videoSurface.decodeMode.length > 0)
+                    {
+                        text += "   " + videoSurface.decodeMode
+                    }
                     if (videoWindow.fps > 0)
                     {
                         text += "   " + videoWindow.fps + " fps"

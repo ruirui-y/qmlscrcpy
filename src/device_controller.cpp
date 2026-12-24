@@ -676,7 +676,8 @@ void DeviceController::ApplyConnected(const qsc::session::ConnectResult &result)
     }
 
     // 解码器归画布：一个窗口一条视频管线，这里只借用指针
-    qsc::stream::H264Decoder *decoder = video_->Surface()->Decoder(AppSettings().DecodeHardware(), AppSettings().DecodeThreads());
+    auto *surface = video_->Surface();
+    qsc::stream::H264Decoder *decoder = surface->Decoder(AppSettings().DecodeHardware(), AppSettings().DecodeThreads());
     if (decoder == nullptr)
     {
         SetStatus(QStringLiteral("画布里建不出解码器"));
@@ -693,21 +694,20 @@ void DeviceController::ApplyConnected(const qsc::session::ConnectResult &result)
     }
 
     // 设备要等 RHI 初始化才有，把"取设备"的回调交给读线程，由它等到就绪再开硬解
-    reader_ = new qsc::stream::VideoReader(video, decoder, [this]() { return video_->Surface()->D3dDevice(); });
+    reader_ = new qsc::stream::VideoReader(video, decoder, [surface]() { return surface->WaitForDevice(); });
     // socket 在主线程建、却在视频线程读：先摘 parent 再搬过去
     video->setParent(nullptr);
     video->moveToThread(reader_);
 
     // 直连：Present 跑在视频线程里，不吃 GUI 线程的事件循环
-    QObject::connect(reader_, &qsc::stream::VideoReader::SigFrameReady, video_->Surface(), &VideoItem::Present,
+    QObject::connect(reader_, &qsc::stream::VideoReader::SigFrameReady, surface, &VideoItem::Present,
                      Qt::DirectConnection);
     QObject::connect(reader_, &qsc::stream::VideoReader::SigFailed, this, [this](const QString &reason)
     {
         SetStatus(QStringLiteral("视频出错：%1").arg(reason));
     });
     // 队列深度是渲染侧行为，连接时按配置推一次；界面里改了会立刻再推
-    video_->Surface()->SetPendingMax(AppSettings().QueueDepth());
-    reader_->start();
+    surface->SetPendingMax(AppSettings().QueueDepth());
 
     // 音频 socket：拿到就交给独立线程读（第一步只统计，第二步接解码和声卡）
     if (QTcpSocket *audio = session_->TakeAudioSocket())
@@ -722,7 +722,7 @@ void DeviceController::ApplyConnected(const qsc::session::ConnectResult &result)
         audio_reader_->start();
 
         // 音视频同步探针要用"声卡正在播的 PTS"，把取数回调交给画布
-        video_->Surface()->SetAudioClockGetter([this]() {
+        surface->SetAudioClockGetter([this]() {
             return audio_reader_ != nullptr ? audio_reader_->PlayingPtsUs() : 0;
         });
     }
@@ -757,6 +757,10 @@ void DeviceController::ApplyConnected(const qsc::session::ConnectResult &result)
         connected_ = true;
         emit SigConnectedChanged();
     }
+
+    // 先让 QML 显示窗口并请求首轮同步，设备就绪不依赖解码器先产出一帧。
+    surface->update();
+    reader_->start();
 
     SetStatus(QStringLiteral("已连接 %1  %2x%3%4")
                   .arg(result.device_name_)

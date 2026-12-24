@@ -32,6 +32,7 @@ public:
     bool Open(QString *error);                                                                  // 找 H.264 解码器并打开上下文
     void Close();                                                                               // 释放上下文，可以重复调
     void SetHardwareAllowed(bool allowed) { hardware_allowed_ = allowed; }                      // 配置里关掉硬解时传 false
+    bool HardwareAllowed() const { return hardware_allowed_; }
     void SetSoftThreads(int threads) { soft_threads_ = threads; }                               // 软解线程数（1~8）
     void SetExternalDevice(void *device) { external_device_ = device; }                         // 画布给的 D3D12 设备，Open 之前设
     bool Hardware() const { return hardware_; }                                                 // 这轮是不是硬解（日志用）
@@ -57,6 +58,7 @@ private:
     // 同一个指针出现两次 free = 重复释放；只 free 一次还崩 = 堆被写坏，两种完全不同往下查
     bool hw_trace_ = false;
     QElapsedTimer hw_trace_timer_;                                                              // 每秒播报用
+    bool format_logged_ = false;
     bool hardware_allowed_ = true;                                                              // 配置开关，false 时直接走软解
     bool hardware_ = false;                                                                     // 下面 Push 的分支要看它
     void *external_device_ = nullptr;                                                           // 画布给的 ID3D12Device，不持有引用

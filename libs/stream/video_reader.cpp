@@ -14,8 +14,7 @@ namespace qsc::stream
 
 using protocol::VideoPacketHeader;
 
-VideoReader::VideoReader(QTcpSocket *socket, H264Decoder *decoder, std::function<void *()> device_getter,
-                           QObject *parent)
+VideoReader::VideoReader(QTcpSocket *socket, H264Decoder *decoder, DeviceGetter device_getter, QObject *parent)
     : QThread(parent), socket_(socket), decoder_(decoder), device_getter_(std::move(device_getter))
 {
 }
@@ -38,12 +37,12 @@ void CompactBuffer(QByteArray &buffer, int &read_pos)                           
 
 } // namespace
 
-// 置停止标志并等线程退出，最多等 1 秒
+// 取消设备等待和读包，线程退出后调用方才能销毁解码器。
 void VideoReader::Stop()
 {
     stop_.store(true);
-    // 线程可能正卡在 socket 上，1 秒是给它醒过来的余量；超时就不等了，免得界面卡死
-    wait(1000);
+    requestInterruption();
+    wait();
 }
 
 // 等数据到达；200ms 一整片的时候，断开连接正好卡在这段等待里，界面会顿一下
@@ -116,21 +115,19 @@ void VideoReader::run()
     QVector<Frame> frames;                                                                      // 一次 Push 可能吐出多帧，所以用容器接
     QString error;                                                                              // 出错原因，往上传给界面
 
-    // 先等画布把 D3D12 设备交出来（RHI 初始化比连接晚，最多等 500ms）；
-    // 等不到就交空设备，解码器直接退软解（D3D11 那条路早就删了）
-    void *device = nullptr;
-    for (int i = 0; i < 100 && device == nullptr && !stop_.load(); ++i)
+    // TakeVideoSocket 已转移所有权，所有退出路径都在读线程释放它。
+    std::unique_ptr<QTcpSocket> socket_owner(socket_);
+    std::shared_ptr<void> device;
+    if (decoder_->HardwareAllowed() && device_getter_ && !stop_.load())
     {
-        if (device_getter_)
-        {
-            device = device_getter_();
-        }
-        if (device == nullptr)
-        {
-            msleep(5);
-        }
+        device = device_getter_();
     }
-    decoder_->SetExternalDevice(device);
+    if (stop_.load())
+    {
+        emit SigEnded();
+        return;
+    }
+    decoder_->SetExternalDevice(device.get());
     if (!decoder_->Open(&error))
     {
         emit SigFailed(QStringLiteral("解码器打开失败：%1").arg(error));
@@ -141,8 +138,8 @@ void VideoReader::run()
 
     VideoPipelineProbe scope;
     auto *probe = VideoPipelineProbe::Current();
-    // 死循环，只有出错或停机才靠 return 跳出
-    for (;;)
+    // 即使缓存里堆着完整帧，断开时也无需先解完所有积压。
+    while (!stop_.load())
     {
         // TCP 是字节流，帧边界得自己数：先凑够 12 字节包头，才知道这一帧有多长
         if (!FillBuffer(buffer, read_pos, VideoPacketHeader::kSize, &error))
@@ -232,6 +229,7 @@ void VideoReader::run()
             }
         }
     }
+    emit SigEnded();
 }
 
 } // namespace qsc::stream

@@ -6,6 +6,7 @@
 #include "ui/video_rhi_renderer.h"
 
 #include <QDebug>
+#include <QDeadlineTimer>
 #include <QGuiApplication>
 
 #include <QThread>
@@ -129,11 +130,6 @@ VideoItem::~VideoItem()
     probe_ = nullptr;
     delete sync_probe_;
     sync_probe_ = nullptr;
-    if (d3d_device_ != nullptr)
-    {
-        reinterpret_cast<IUnknown *>(d3d_device_)->Release();
-        d3d_device_ = nullptr;
-    }
 }
 
 QQuickRhiItemRenderer *VideoItem::createRenderer()
@@ -156,6 +152,16 @@ int VideoItem::Fps() const
     return probe_->Fps();
 }
 
+QString VideoItem::DecodeMode() const
+{
+    switch (decode_path_.load())
+    {
+    case DecodePath::Gpu: return QStringLiteral("GPU");
+    case DecodePath::Cpu: return QStringLiteral("CPU");
+    default: return {};
+    }
+}
+
 // 开关等比缩放，变了要重绘一次
 void VideoItem::SetKeepAspect(bool keep_aspect)
 {
@@ -173,6 +179,15 @@ void VideoItem::Present(const Frame &frame)
     if (!frame.IsValid())
     {
         return;
+    }
+
+    // 以实际输出帧为准，硬解配置开启时仍可能收到 CPU 帧。
+    const auto path = frame.HasNative() ? DecodePath::Gpu : DecodePath::Cpu;
+    if (decode_path_.load() != path)
+    {
+        decode_path_.store(path);
+        qInfo() << "[decode] 实际解码" << DecodeMode();
+        QMetaObject::invokeMethod(this, &VideoItem::SigDecodeModeChanged, Qt::QueuedConnection);
     }
 
     const FrameArrival arrival = probe_->OnFrameArrived();
@@ -284,44 +299,49 @@ void VideoItem::ProvideDevice(void *device)
     }
 
     QMutexLocker locker(&device_mutex_);
-    if (d3d_device_ == device)
+    if (d3d_device_.get() == device)
     {
-        return;                                                                                 // 同一个设备只留一份引用
+        return;
     }
-
-    if (d3d_device_ != nullptr)
-    {
-        reinterpret_cast<IUnknown *>(d3d_device_)->Release();                                   // 换设备了，先放掉旧的
-    }
-    d3d_device_ = device;
-    reinterpret_cast<IUnknown *>(d3d_device_)->AddRef();
+    reinterpret_cast<IUnknown *>(device)->AddRef();
+    d3d_device_.reset(device, [](void *ptr) { reinterpret_cast<IUnknown *>(ptr)->Release(); });
     qInfo() << "[rhi] 设备已交给画布" << device;
+    device_ready_.wakeAll();
 }
 
-// 解码线程与渲染线程都会问：设备还没就绪时返回空，调用方自己决定要不要等
-void *VideoItem::D3dDevice() const
+// 仅视频线程等待。正常启动由渲染器唤醒，窗口一直不可见时允许退回软解。
+std::shared_ptr<void> VideoItem::WaitForDevice()
 {
+    QDeadlineTimer deadline(3000);
     QMutexLocker locker(&device_mutex_);
+    while (!d3d_device_ && !QThread::currentThread()->isInterruptionRequested())
+    {
+        if (deadline.hasExpired())
+        {
+            qWarning() << "[decode] 等待画布 D3D12 设备超时 (3000 ms)";
+            break;
+        }
+        // 分段检查断开请求，不能让 Stop 等到整个超时结束。
+        device_ready_.wait(&device_mutex_, static_cast<unsigned long>(qMin<qint64>(50, deadline.remainingTime())));
+    }
     return d3d_device_;
 }
 
-// 解码器归画布：第一次取就按配置建好参数，Open 交给读线程（那边才知道设备就绪没有）
+// 重连时即使复用画布和解码器，也要重新应用当前设置。
 qsc::stream::H264Decoder *VideoItem::Decoder(bool hardware, int soft_threads)
 {
-    QMutexLocker locker(&device_mutex_);
-    if (decoder_ == nullptr)
+    if (!decoder_)
     {
         decoder_ = std::make_unique<qsc::stream::H264Decoder>();
-        decoder_->SetHardwareAllowed(hardware);
-        decoder_->SetSoftThreads(soft_threads);
     }
+    decoder_->SetHardwareAllowed(hardware);
+    decoder_->SetSoftThreads(soft_threads);
     return decoder_.get();
 }
 
 // 断开连接时关掉解码器，但画布还在（重连时要能再开）
 void VideoItem::CloseDecoder()
 {
-    QMutexLocker locker(&device_mutex_);
     if (decoder_ != nullptr)
     {
         decoder_->Close();
@@ -330,6 +350,10 @@ void VideoItem::CloseDecoder()
 
 void VideoItem::Clear()
 {
+    if (decode_path_.exchange(DecodePath::Unknown) != DecodePath::Unknown)
+    {
+        emit SigDecodeModeChanged();
+    }
     {
         std::lock_guard<std::mutex> lock(queue_mutex_);
         pending_.Clear();                                                                       // 断开时清空待上屏队列（此时读线程已停）
@@ -385,6 +409,12 @@ void VideoItem::componentComplete()
     {
         return;
     }
+
+    QObject::connect(window(), &QQuickWindow::sceneGraphInvalidated, this, [this]()
+    {
+        QMutexLocker locker(&device_mutex_);
+        d3d_device_.reset();
+    }, Qt::DirectConnection);
 
     // 在交换信号发出时就结账，不能等 GUI 排队回来再读下一轮的帧。
     QObject::connect(window(), &QQuickWindow::frameSwapped, this, [probe = probe_]()

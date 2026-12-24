@@ -156,7 +156,7 @@ bool H264Decoder::Open(QString *error)
 
 // 把画布给的 D3D12 设备挂到上下文上。FFmpeg 销毁硬件上下文时会 Release 这个设备，
 // 所以交出去之前要自己 AddRef，否则 Qt 的设备会被提前释放
-// 【架构】线程：解码线程｜输入：VideoItem::D3dDevice() 取到的同一个 ID3D12Device
+// 【架构】线程：解码线程｜输入：VideoItem::WaitForDevice() 取到的同一个 ID3D12Device
 // 输出：AV_HWDEVICE_TYPE_D3D12VA 上下文｜同步：AddRef 交接，谁持有谁释放
 bool H264Decoder::OpenD3d12(QString *error)
 {
@@ -196,12 +196,7 @@ bool H264Decoder::OpenHardware(QString *error)
 {
     if (external_device_ != nullptr)
     {
-        QString d3d12_error;
-        if (OpenD3d12(&d3d12_error))
-        {
-            return true;
-        }
-        qCWarning(qsc::base::lcStream) << "[decode] d3d12va 起不来，退回软解：" << d3d12_error;
+        return OpenD3d12(error);
     }
     *error = QStringLiteral("没有可用的 D3D12 设备，退回软解");
     return false;
@@ -240,6 +235,9 @@ void H264Decoder::Close()
         hw_device_ = nullptr;
     }
     hardware_ = false;
+    format_logged_ = false;
+    external_device_ = nullptr;
+    pending_config_.clear();
 
     probe_ = VideoDecodeProbe();                                                                    // 重连后从零开始算
 }
@@ -459,10 +457,9 @@ bool H264Decoder::DrainFrames(QVector<Frame> &frames, QString *error)
             return false;
         }
 
-        static bool format_logged = false;
-        if (!format_logged)
+        if (!format_logged_)
         {
-            format_logged = true;
+            format_logged_ = true;
             qCInfo(qsc::base::lcStream) << "[decode] 首帧格式" << av_frame->format
                                        << "（D3D12 = " << AV_PIX_FMT_D3D12 << "）";
         }

@@ -4,6 +4,8 @@
 #include <QString>
 #include <QThread>
 #include <atomic>
+#include <functional>
+#include <memory>
 
 #include "stream/frame.h"
 
@@ -14,21 +16,17 @@ namespace qsc::stream
 
 class H264Decoder;
 
-// 视频线程：从 socket 阻塞读「12 字节头 + 负载」，解码、转成 RGB32，
-// 把图直接交给 VideoItem（调用方用直连，不经过 GUI 线程的事件循环）。
-//
-// 转换放在这个线程：720p 一帧 3~4 ms，放 GUI 线程会拖累拖窗口这类操作，
-// 而且拖窗口时 GUI 线程会被系统模态循环卡住，帧在队列里越堆越多。
+// 视频线程负责读包、解码，并通过直连把原生纹理或 CPU 平面交给画布。
 class VideoReader : public QThread
 {
     Q_OBJECT
 
 public:
-    // device_getter：向画布要 D3D12 设备。RHI 初始化比连接晚，所以要等到设备就绪再开硬解
-    VideoReader(QTcpSocket *socket, H264Decoder *decoder, std::function<void *()> device_getter,
-                QObject *parent = nullptr);
+    using DeviceGetter = std::function<std::shared_ptr<void>()>;
+    // 接管视频 socket，调用方在 start 前将它移到本线程。解码器由画布持有。
+    VideoReader(QTcpSocket *socket, H264Decoder *decoder, DeviceGetter device_getter, QObject *parent = nullptr);
 
-    void Stop();                                                                                // 置停止标志，最多等 1 秒
+    void Stop();
 
 signals:
     void SigFrameReady(qsc::stream::Frame frame);                                               // 每解出一帧发一次；接收方用直连，跑在本线程
@@ -47,7 +45,7 @@ private:
 
     QTcpSocket *socket_;                                                                        // 已建好连接的视频 socket，本对象只读
     H264Decoder *decoder_;                                                                      // 解码器，和本线程一一对应，别跨线程共用
-    std::function<void *()> device_getter_;                                                     // 取画布的 D3D12 设备，可能返回空
+    DeviceGetter device_getter_;
     std::atomic<bool> stop_{false};
 };
 

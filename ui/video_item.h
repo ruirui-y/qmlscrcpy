@@ -5,6 +5,7 @@
 #include <QElapsedTimer>
 #include <QEvent>
 #include <QMutex>
+#include <QWaitCondition>
 #include <QQuickRhiItem>
 #include <QSize>
 
@@ -36,6 +37,7 @@ class VideoItem : public QQuickRhiItem
     Q_OBJECT
     Q_PROPERTY(QSize frameSize READ FrameSize NOTIFY SigFrameSizeChanged)
     Q_PROPERTY(bool keepAspect READ KeepAspect WRITE SetKeepAspect NOTIFY SigKeepAspectChanged)
+    Q_PROPERTY(QString decodeMode READ DecodeMode NOTIFY SigDecodeModeChanged)
     Q_PROPERTY(int fps READ Fps NOTIFY SigFpsChanged)
 
 public:
@@ -47,6 +49,7 @@ public:
     QSize FrameSize() const;                                                                    // 最近一帧的尺寸，QML 里用来显示和算宽高比
     bool KeepAspect() const;
     int Fps() const;
+    QString DecodeMode() const;
 
     void SetKeepAspect(bool keep_aspect);
 #pragma region input // 输入：全部转发到 VideoInput，别在这里加逻辑
@@ -119,7 +122,7 @@ public:
 
     // 渲染线程调：把 Qt RHI 的 D3D12 设备交过来（内部 AddRef，画布持有一份）
     void ProvideDevice(void *device);
-    void *D3dDevice() const;                                                                    // 渲染线程与解码线程共用：没就绪返回空
+    std::shared_ptr<void> WaitForDevice();
 
     // 解码器归画布：一个窗口一条视频管线，窗口没了解码器才没
     qsc::stream::H264Decoder *Decoder(bool hardware, int soft_threads);                         // 懒创建，参数由控制器传，不负责 Open
@@ -131,6 +134,7 @@ signals:
     void SigClicked(qreal x, qreal y, int device_x, int device_y);
     void SigKeepAspectChanged();
     void SigFpsChanged();
+    void SigDecodeModeChanged();
     void SigControlMessageReady(const QByteArray &message);                                     // 鼠标键盘翻好的控制消息，交给控制器发出去
     void SigPinchingChanged();                                                                  // 捏合开始或结束，界面用它显示双手状态
     void SigMapModeChanged();                                                                   // 映射模式变了，工具栏和叠加层跟着切
@@ -183,8 +187,11 @@ private:
 
     std::unique_ptr<qsc::stream::H264Decoder> decoder_;                                         // 本窗口的解码器
 
-    mutable QMutex device_mutex_;                                                               // d3d_device_ 跨线程读写
-    void *d3d_device_ = nullptr;                                                                // Qt RHI 的 D3D12 设备，我们自己持有一份引用
+    enum class DecodePath { Unknown, Cpu, Gpu };
+    std::atomic<DecodePath> decode_path_{DecodePath::Unknown};
+    QMutex device_mutex_;
+    QWaitCondition device_ready_;
+    std::shared_ptr<void> d3d_device_;
 
     bool swap_hooked_ = false;                                                                  // frameSwapped 只接一次
     QTimer *fps_timer_ = nullptr;                                                               // 每秒结算统计
