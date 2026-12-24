@@ -734,6 +734,9 @@ void DeviceController::ApplyConnected(const qsc::session::ConnectResult &result)
     }
     // 队列深度是渲染侧行为，连接时按配置推一次；界面里改了会立刻再推
     surface->SetPendingMax(AppSettings().QueueDepth());
+    const int pacing = video_profile_ == QStringLiteral("wireless") ? AppSettings().VideoPacingMs() : 0;
+    surface->SetPacingMs(pacing);
+    qInfo() << "[video] pacing_ms" << pacing;
 
     // 音频 socket：拿到就交给独立线程读（第一步只统计，第二步接解码和声卡）
     if (QTcpSocket *audio = session_->TakeAudioSocket())

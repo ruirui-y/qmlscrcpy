@@ -10,6 +10,8 @@
 #include "stream/h264_decoder.h"
 #include "stream/nv12_upload.h"
 #include "stream/video_reader.h"
+#include "stream/video_pipeline_probe.h"
+#include "../ui/frame_pacer.h"
 
 extern "C"
 {
@@ -30,6 +32,8 @@ private slots:
     void PackOddNv12();
     void StopDuringDeviceWait();
     void SoftwareSkipsDeviceWait();
+    void AdjacentOutputPts();
+    void FramePacing();
 };
 
 // FFmpeg 版本要够我们用到的 API
@@ -149,6 +153,46 @@ void FfmpegTest::SoftwareSkipsDeviceWait()
     QVERIFY(finished);
     QVERIFY(!requested.load());
     QCOMPARE(lost.count(), 1);
+}
+
+void FfmpegTest::AdjacentOutputPts()
+{
+    using qsc::stream::VideoPipelineProbe;
+    const auto old = qgetenv("QS_TRACE_PIPE");
+    qputenv("QS_TRACE_PIPE", "1");
+    VideoPipelineProbe probe;
+    if (old.isNull())
+    {
+        qunsetenv("QS_TRACE_PIPE");
+    }
+    else
+    {
+        qputenv("QS_TRACE_PIPE", old);
+    }
+    QVERIFY(VideoPipelineProbe::Current() == &probe);
+    probe.Push(VideoPipelineProbe::Now(), 2);
+    probe.Output(90000);
+    QCOMPARE(probe.OutputPtsGap(), 0);
+    probe.Output(98333);
+    QCOMPARE(probe.OutputPtsGap(), 8333);
+    probe.Push(VideoPipelineProbe::Now(), 0);
+    probe.Push(VideoPipelineProbe::Now(), 1);
+    probe.Output(97000);
+    QCOMPARE(probe.OutputPtsGap(), -1333);
+    QCOMPARE(probe.Id(), 3u);
+}
+
+void FfmpegTest::FramePacing()
+{
+    qsc::ui::FramePacer pacer;
+    QCOMPARE(pacer.Schedule(0, 10000, 6), 10000);
+    QCOMPARE(pacer.Schedule(8333, 11000, 6), 17000);
+    QCOMPARE(pacer.Schedule(16666, 30000, 6), 30000);
+    QCOMPARE(pacer.Schedule(24999, 36000, 6), 38333);
+    QCOMPARE(pacer.Schedule(25000, 37000, 0), 37000);
+    QCOMPARE(pacer.Schedule(1000, 38000, 6), 38000);
+    QCOMPARE(pacer.Schedule(101000, 39000, 6), 39000);
+    QCOMPARE(pacer.Schedule(109333, 200000, 6), 200000);
 }
 
 QTEST_GUILESS_MAIN(FfmpegTest)

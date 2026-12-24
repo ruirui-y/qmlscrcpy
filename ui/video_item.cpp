@@ -89,6 +89,10 @@ VideoItem::VideoItem(QQuickItem *parent) : QQuickRhiItem(parent)
     setAcceptedMouseButtons(Qt::LeftButton);                                                    // 只认左键：右键留给后面做菜单
 
     // Present 合并尚未执行的重绘通知，尺寸变化独立通知。
+    pace_timer_ = new QTimer(this);
+    pace_timer_->setSingleShot(true);
+    pace_timer_->setTimerType(Qt::PreciseTimer);
+    QObject::connect(pace_timer_, &QTimer::timeout, this, [this]() { update(); });
 
     // 每秒结算一次：到达 / 上屏 / 丢帧率 / 延迟分布
     fps_timer_ = new QTimer(this);
@@ -285,11 +289,14 @@ void VideoItem::Present(const Frame &frame)
         probe_->OnReplaced(dropped_trace, dropped_alive_us);
     }
 
-    RequestFrameUpdate();
+    const auto target = pacing_ms_ > 0
+        ? pacer_.Schedule(frame.PtsUs(), arrival.now_us, pending_max_.load() > 0 ? pacing_ms_ : 0)
+        : 0;
+    RequestFrameUpdate(target);
 }
 
 // 最多挂一个 GUI 回调。先清标志再 update，回调执行期间到达的帧仍可触发下一次重绘。
-void VideoItem::RequestFrameUpdate()
+void VideoItem::RequestFrameUpdate(qint64 target)
 {
     if (update_posted_.exchange(true))
     {
@@ -300,13 +307,27 @@ void VideoItem::RequestFrameUpdate()
         return;
     }
     const auto posted = trace_gui_ ? probe_->NowUs() : 0;
-    QMetaObject::invokeMethod(this, [this, posted]()
+    QMetaObject::invokeMethod(this, [this, posted, target]()
     {
         update_posted_.store(false);
         if (trace_gui_)
         {
             max_update_us_ = qMax(max_update_us_, probe_->NowUs() - posted);
             ++updates_;
+        }
+        // 只推迟孤立的早到帧。已有积压或目标时间已过时直接请求绘制，不阻塞读线程。
+        const auto delay = pacing_ms_ && target ? (target - probe_->NowUs()) / 1000 : 0;
+        if (delay > 0 && pending_max_.load() > 0 && pending_.Size() == 1)
+        {
+            if (!pace_timer_->isActive())
+            {
+                pace_timer_->start(static_cast<int>(delay));
+            }
+            return;
+        }
+        if (pace_timer_->isActive())
+        {
+            pace_timer_->stop();
         }
         update();
     }, Qt::QueuedConnection);
@@ -400,6 +421,8 @@ void VideoItem::CloseDecoder()
 
 void VideoItem::Clear()
 {
+    pace_timer_->stop();
+    pacer_ = {};
     if (decode_path_.exchange(DecodePath::Unknown) != DecodePath::Unknown)
     {
         emit SigDecodeModeChanged();

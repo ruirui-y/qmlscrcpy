@@ -500,6 +500,11 @@ bool AppSettings::DirectVideo() const
     return GetBool("video_wireless/direct_video");
 }
 
+int AppSettings::VideoPacingMs() const
+{
+    return GetInt("video_wireless/pacing_ms");
+}
+
 int AppSettings::VideoBitRate(const QString &profile) const
 {
     const QByteArray key = QStringLiteral("video_%1/bit_rate")

@@ -79,6 +79,7 @@ public:
     // 有线和无线各一套画质参数：serial 带冒号（IP:端口）算无线
     static QString VideoProfile(const QString &serial);
     bool DirectVideo() const;
+    int VideoPacingMs() const;
     int VideoBitRate(const QString &profile = QString()) const;
     int VideoMaxFps(const QString &profile = QString()) const;                                  // 0 = 不限帧（跟着屏幕刷新走）
     void SetVideoBitRate(int bit_rate, const QString &profile = QString());                     // 界面里调过的码率写 window.ini

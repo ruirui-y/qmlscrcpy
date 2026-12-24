@@ -18,6 +18,8 @@ class QMutex;
 // 一帧在管道里的事件记录；只在开了逐帧追踪时创建
 struct FrameTrace
 {
+    qint64 output_pts_gap = 0;                                                                 // 前一解码输出到本帧的 PTS 差
+    qint64 canvas_us = 0;                                                                      // 到达画布至新帧交换
     qint64 pts_us = 0;                                                                          // 手机媒体时间，不减电脑时间
     qint64 taken_us = 0;                                                                        // 渲染线程拿到帧
     qint64 draw_start_us = 0;                                                                   // 开始绘制

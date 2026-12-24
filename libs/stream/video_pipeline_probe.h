@@ -24,6 +24,7 @@ public:
     void Output(qint64 pts);
     void Dispatched(qint64 start);
     quint64 Id() const;
+    qint64 OutputPtsGap() const;
 
 private:
     struct State;

@@ -71,6 +71,8 @@ inline constexpr SettingEntry kSettings[] = {
 
     {"video_wireless/bit_rate", "6000000", SettingKind::Int, "video_wireless",
      "无线连接的视频码率，单位 bps", false, 100000, 100000000},
+    {"video_wireless/pacing_ms", "0", SettingKind::Int, "video_wireless",
+     "无线视频早到帧等待上限，0 关闭，1~8 毫秒。队列深度 0 时关闭", false, 0, 8},
     {"video_wireless/direct_video", "true", SettingKind::Bool, "video_wireless",
      "无线 IPv4 优先用 TLS 直连视频，失败自动回退 ADB。设为 false 可固定走 ADB", false, kNoLimit, kNoLimit},
     {"video_wireless/max_fps", "0", SettingKind::Int, "video_wireless", "同上，无线连接的帧率上限；0 = 不限", false,

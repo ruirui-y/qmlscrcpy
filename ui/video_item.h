@@ -19,6 +19,7 @@
 #include <QVariantList>
 
 #include "stream/frame.h"
+#include "ui/frame_pacer.h"
 
 namespace qsc::stream
 {
@@ -104,6 +105,7 @@ public:
     // 队列深度：界面里改了立刻生效，不用重连
     void SetPendingMax(int frames) { pending_max_.store(qBound(0, frames, kQueueMaxLimit)); }
     int PendingMax() const { return pending_max_.load(); }
+    void SetPacingMs(int ms) { pacing_ms_ = qBound(0, ms, 8); }
     void NotifyClick(const QPointF &item_pos, const QPoint &device_pos);                        // 按下时通知界面画标记（顺带记日志）
     // 渲染 pass 去向：这四种计数是用来区分"画完没交换"和"提前 return"的
     void MarkRenderPass() { probe_->MarkRenderPass(); }
@@ -156,7 +158,10 @@ protected:
     void keyReleaseEvent(QKeyEvent *event) override;
 
 private:
-    void RequestFrameUpdate();
+    void RequestFrameUpdate(qint64 target = 0);
+    qsc::ui::FramePacer pacer_;
+    int pacing_ms_ = 0;                                                                        // 仅在启动视频线程前配置
+    QTimer *pace_timer_ = nullptr;
     std::atomic<bool> update_posted_{false};
     std::atomic<int> merged_updates_{0};
     const bool trace_gui_ = qEnvironmentVariableIntValue("QS_TRACE_GUI") == 1;

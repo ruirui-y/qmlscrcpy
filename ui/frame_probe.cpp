@@ -31,7 +31,7 @@ void PrintTrace(const FrameTracePtr &trace, bool swapped, qint64 alive_us)
     }
     qInfo().nospace() << "  帧 " << trace->id << " 上屏：到达间隔 " << ToMs(trace->gap_us) << " ms，上屏间隔 "
                       << ToMs(trace->swap_gap_us) << " ms，synchronize " << ToMs(trace->sync_us) << " ms，绘制 "
-                      << ToMs(trace->draw_us) << " ms，提交 " << ToMs(trace->swap_us) << " ms";
+                      << ToMs(trace->draw_us) << " ms，提交 " << ToMs(trace->swap_us) << " ms，canvasUs " << trace->canvas_us;
 }
 
 } // namespace
@@ -73,6 +73,7 @@ FrameTracePtr FrameProbe::BeginFrame(qint64 arrive_us, qint64 gap_us)
     }
     auto trace = std::make_shared<FrameTrace>();
     trace->id = pipe ? pipe->Id() : ++next_frame_id_;
+    trace->output_pts_gap = pipe ? pipe->OutputPtsGap() : 0;
     trace->arrive_us = arrive_us;
     trace->gap_us = gap_us;
     return trace;
@@ -371,6 +372,7 @@ void FrameProbe::OnSwapped()
     {
         return;
     }
+    trace->canvas_us = now_us - arrive_us;
     if (trace->render_end_us > 0 && now_us > trace->render_end_us)
     {
         trace->swap_us = now_us - trace->render_end_us;
@@ -380,7 +382,8 @@ void FrameProbe::OnSwapped()
         qInfo() << "[display] id pts at gap arrivalGap total queue prepare draw swap us" << trace->id
                 << trace->pts_us << now_us << trace->swap_gap_us << trace->gap_us << now_us - arrive_us
                 << trace->taken_us - arrive_us << trace->draw_start_us - trace->taken_us
-                << trace->render_end_us - trace->draw_start_us << now_us - trace->render_end_us;
+                << trace->render_end_us - trace->draw_start_us << now_us - trace->render_end_us
+                << "outputPtsGap" << trace->output_pts_gap;
     }
     if (trace_enabled_ && !trace->printed)
     {

@@ -35,6 +35,8 @@ struct VideoPipelineProbe::State
     qint64 left = 0;
     int size = 0;
     qint64 previous = 0;
+    qint64 previous_pts = 0;
+    qint64 output_pts_gap = 0;
     quint64 id = 0;
     int batch = 0;
     int index = 0;
@@ -79,6 +81,12 @@ qint64 VideoPipelineProbe::Now()
 quint64 VideoPipelineProbe::Id() const
 {
     return state_->id;
+}
+
+// 和 Id 一起在读线程内复制到本帧，首帧没有前驱，返回 0。
+qint64 VideoPipelineProbe::OutputPtsGap() const
+{
+    return state_->output_pts_gap;
 }
 
 // 每次实际等待都入账，超时与连接错误分开。
@@ -149,6 +157,10 @@ void VideoPipelineProbe::Output(qint64 pts)
     auto &s = *state_;
     const auto now = Now();
     const auto delta = s.previous ? now - s.previous : 0;
+    // 按输出更新，包括没有触发长间隔日志的帧。一次 Push 可能输出多帧。
+    const auto previous_pts = s.previous_pts;
+    s.output_pts_gap = s.id ? pts - previous_pts : 0;
+    s.previous_pts = pts;
     const Gap g = s.gap;
     s.gap = {};
     s.previous = now;
@@ -172,7 +184,8 @@ void VideoPipelineProbe::Output(qint64 pts)
         qCInfo(base::lcStream) << "[stall] id pts at gap dispatch wait read push fence other" << s.id << pts
             << now << delta << g.dispatch << g.wait << g.read << g.push << g.fence << other
             << "packetGap payload inputPts size left reads pushes index batch timeouts" << s.packet_gap
-            << s.payload << s.input_pts << s.size << s.left << g.reads << g.pushes << s.index << s.batch << g.timeouts;
+            << s.payload << s.input_pts << s.size << s.left << g.reads << g.pushes << s.index << s.batch << g.timeouts
+            << "prevPts ptsGap" << previous_pts << s.output_pts_gap;
     }
 }
 
