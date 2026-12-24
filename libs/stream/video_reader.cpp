@@ -7,6 +7,7 @@
 #include "protocol/video_packet.h"
 #include "stream/h264_decoder.h"
 #include "stream/video_traffic.h"
+#include "stream/video_pipeline_probe.h"
 
 namespace qsc::stream
 {
@@ -50,7 +51,13 @@ bool VideoReader::WaitForData()
 {
     for (int waited = 0; waited < 200; waited += 50)
     {
-        if (socket_->waitForReadyRead(50))
+        const auto start = VideoPipelineProbe::Start();
+        const bool ready = socket_->waitForReadyRead(50);
+        if (auto *probe = VideoPipelineProbe::Current())
+        {
+            probe->Wait(start, ready, socket_->error() == QAbstractSocket::SocketTimeoutError);
+        }
+        if (ready)
         {
             return true;
         }
@@ -88,7 +95,13 @@ bool VideoReader::FillBuffer(QByteArray &buffer, int read_pos, int want, QString
         }
 
         // 这里读多了不要紧：多出来的留在 buffer 里给下一轮，不能像 ReadInfo 那样丢掉
+        const auto before = buffer.size();
+        const auto start = VideoPipelineProbe::Start();
         buffer.append(socket_->readAll());
+        if (auto *probe = VideoPipelineProbe::Current())
+        {
+            probe->Read(start, buffer.size() - before);
+        }
     }
     return true;
 }
@@ -126,6 +139,8 @@ void VideoReader::run()
     }
     qCInfo(qsc::base::lcStream) << "[decode] 硬解" << (decoder_->Hardware() ? "d3d12va" : "关(软解)");
 
+    VideoPipelineProbe scope;
+    auto *probe = VideoPipelineProbe::Current();
     // 死循环，只有出错或停机才靠 return 跳出
     for (;;)
     {
@@ -141,6 +156,10 @@ void VideoReader::run()
             return;
         }
 
+        if (probe)
+        {
+            probe->Header();
+        }
         // 解析只读不消费：包头原地不动，等整帧到齐再一起前进读偏移
         VideoPacketHeader header;
         if (!VideoPacketHeader::Parse(buffer.constData() + read_pos, buffer.size() - read_pos, header))
@@ -171,6 +190,10 @@ void VideoReader::run()
             return;
         }
 
+        if (probe && !header.IsConfig())
+        {
+            probe->Packet(header.PtsUs(), total, buffer.size() - read_pos - total);
+        }
         // 负载直接把指针交给解码器：不切副本，解码器自己拷进 AVPacket
         const char *payload = buffer.constData() + read_pos + VideoPacketHeader::kSize;
         read_pos += total;
@@ -179,8 +202,13 @@ void VideoReader::run()
 
         // 配置包只存不放画面；容器复用，clear 只清大小不释放容量
         frames.clear();
+        const auto push_start = VideoPipelineProbe::Start();
         const bool pushed = decoder_->Push(payload, static_cast<int>(header.size_), header.IsConfig(),
                                            header.PtsUs(), frames, &error);
+        if (probe)
+        {
+            probe->Push(push_start, static_cast<int>(frames.size()));
+        }
         CompactBuffer(buffer, read_pos);
         if (!pushed)
         {
@@ -192,10 +220,18 @@ void VideoReader::run()
         // 直连：这里等于就地调 VideoItem::Present，不进 GUI 线程队列
         for (const Frame &frame : frames)
         {
+            if (probe)
+            {
+                probe->Output(frame.PtsUs());
+            }
+            const auto dispatch_start = VideoPipelineProbe::Start();
             emit SigFrameReady(frame);
+            if (probe)
+            {
+                probe->Dispatched(dispatch_start);
+            }
         }
     }
 }
 
 } // namespace qsc::stream
-

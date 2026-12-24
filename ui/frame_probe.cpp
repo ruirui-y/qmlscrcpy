@@ -1,6 +1,7 @@
 #include "ui/frame_probe.h"
 
 #include "stream/video_traffic.h"
+#include "stream/video_pipeline_probe.h"
 
 #include <QDebug>
 #include <QThread>
@@ -37,13 +38,19 @@ void PrintTrace(const FrameTracePtr &trace, bool swapped, qint64 alive_us)
 
 FrameProbe::FrameProbe()
 {
-    clock_.start();
+    report_us_ = NowUs();
     trace_enabled_ = qEnvironmentVariableIntValue("QS_TRACE_FRAMES") == 1;
     convert_report_ = trace_enabled_;
     qInfo() << "[perf] 逐帧追踪" << (trace_enabled_ ? "开" : "关");
 }
 
 FrameProbe::~FrameProbe() = default;
+
+// 跟读线程共用同一个单调时钟，跨线程也能对齐。
+qint64 FrameProbe::NowUs() const
+{
+    return qsc::stream::VideoPipelineProbe::Now();
+}
 
 // 到帧统一入口：把"取时刻 → 算间隔 → 分档 → 建追踪记录"收成一次调用
 FrameArrival FrameProbe::OnFrameArrived()
@@ -59,12 +66,13 @@ FrameArrival FrameProbe::OnFrameArrived()
 // 建这一帧的追踪记录：没开逐帧追踪时返回空，调用方不用判断
 FrameTracePtr FrameProbe::BeginFrame(qint64 arrive_us, qint64 gap_us)
 {
-    if (!trace_enabled_)
+    auto *pipe = qsc::stream::VideoPipelineProbe::Current();
+    if (!trace_enabled_ && !pipe)
     {
         return FrameTracePtr();
     }
     auto trace = std::make_shared<FrameTrace>();
-    trace->id = ++next_frame_id_;
+    trace->id = pipe ? pipe->Id() : ++next_frame_id_;
     trace->arrive_us = arrive_us;
     trace->gap_us = gap_us;
     return trace;
@@ -80,7 +88,11 @@ qint64 FrameProbe::TakeArrivalGap(qint64 now_us)
 // 到达间隔分档：和上屏延迟分开统计
 void FrameProbe::AccountGap(qint64 gap_us)
 {
-    if (gap_us <= 0 || gap_us >= kSecondUs)
+    if (gap_us >= kSecondUs)
+    {
+        long_arrivals_.ref();
+    }
+    if (gap_us <= 0)
     {
         return;
     }
@@ -115,6 +127,7 @@ void FrameProbe::MarkArrived()
 // 设备端 PTS 间隔：这是手机真实的出帧节奏，和我们"取走的时刻"不是一回事
 void FrameProbe::OnVideoPts(qint64 pts_us)
 {
+    std::lock_guard<std::mutex> guard(pts_mutex_);
     if (pts_us <= 0)
     {
         return;
@@ -203,9 +216,10 @@ void FrameProbe::MarkTaken()
 // 队列水位：一直顶在 5 说明入队快于出队，丢帧不可避免
 void FrameProbe::OnQueueDepth(int depth)
 {
-    if (depth > queue_max_)
+    int peak = queue_max_.loadRelaxed();
+    while (depth > peak && !queue_max_.testAndSetRelaxed(peak, depth))
     {
-        queue_max_ = depth;
+        peak = queue_max_.loadRelaxed();
     }
 }
 
@@ -217,6 +231,8 @@ void FrameProbe::MarkDropped()
 // 一轮 synchronize 开始：记起点，顺便算两轮间隔
 void FrameProbe::BeginSyncPass()
 {
+    drawn_new_ = false;
+    swapped_trace_.reset();
     const qint64 now_us = NowUs();
     sync_start_us_.storeRelaxed(now_us);
 }
@@ -263,6 +279,7 @@ void FrameProbe::RecordConvert(qint64 record_us, qint64 wait_us)
 // render() 画完：把绘制耗时写进这一帧的记录，等 frameSwapped 再结算
 void FrameProbe::OnRenderEnd(qint64 draw_start_us, const FrameTracePtr &trace)
 {
+    drawn_new_ = pass_arrive_us_.loadRelaxed() > 0;
     if (!trace)
     {
         return;
@@ -272,6 +289,7 @@ void FrameProbe::OnRenderEnd(qint64 draw_start_us, const FrameTracePtr &trace)
     {
         trace->draw_us = now_us - draw_start_us;
     }
+    trace->draw_start_us = draw_start_us;
     trace->render_end_us = now_us;
     swapped_trace_ = trace;
 }
@@ -284,10 +302,22 @@ void FrameProbe::OnSwapped()
     FrameTracePtr trace = swapped_trace_;
     swapped_trace_.reset();
 
+    const qint64 arrive_us = pass_arrive_us_.fetchAndStoreRelaxed(0);
+    if (!drawn_new_ || arrive_us <= 0 || now_us < arrive_us)
+    {
+        repeats_.ref();
+        return;
+    }
+    drawn_new_ = false;
+
     // 上屏间隔
     if (last_swap_us_ > 0 && now_us > last_swap_us_)
     {
         const qint64 swap_gap = now_us - last_swap_us_;
+        if (swap_gap >= kSecondUs)
+        {
+            long_swaps_.ref();
+        }
         if (trace)
         {
             trace->swap_gap_us = swap_gap;
@@ -311,15 +341,13 @@ void FrameProbe::OnSwapped()
     }
     last_swap_us_ = now_us;
 
-    // 上屏延迟 = 现在 - 本轮取走那帧的到达时刻；两条防陈旧条件
-    const qint64 arrive_us = pass_arrive_us_.fetchAndStoreRelaxed(0);
-    const qint64 pass_sync_us = pass_sync_us_.loadRelaxed();
-    const bool fresh = arrive_us > 0 && pass_sync_us >= arrive_us
-                       && (pass_sync_us - arrive_us) < 100000
-                       && (now_us - pass_sync_us) < 100000;
-    if (fresh && now_us > arrive_us)
+    // 已确认同轮绘制，长尾不能当成陈旧帧丢掉。
     {
         const qint64 latency_us = now_us - arrive_us;
+        if (latency_us >= 100000)
+        {
+            long_latency_.ref();
+        }
         frames_swapped_.ref();
         if (latency_us < 1000)
         {
@@ -337,9 +365,10 @@ void FrameProbe::OnSwapped()
         {
             lat_gt3_.ref();
         }
-        if (latency_us > lat_max_us_.loadRelaxed())
+        auto peak = lat_max_us_.loadRelaxed();
+        while (latency_us > peak && !lat_max_us_.testAndSetRelaxed(peak, latency_us))
         {
-            lat_max_us_.storeRelaxed(latency_us);
+            peak = lat_max_us_.loadRelaxed();
         }
     }
 
@@ -351,7 +380,14 @@ void FrameProbe::OnSwapped()
     {
         trace->swap_us = now_us - trace->render_end_us;
     }
-    if (!trace->printed)
+    if (trace->swap_gap_us >= 34000 || now_us - arrive_us >= 34000 || trace->gap_us >= 34000)
+    {
+        qInfo() << "[display] id pts at gap arrivalGap total queue prepare draw swap us" << trace->id
+                << trace->pts_us << now_us << trace->swap_gap_us << trace->gap_us << now_us - arrive_us
+                << trace->taken_us - arrive_us << trace->draw_start_us - trace->taken_us
+                << trace->render_end_us - trace->draw_start_us << now_us - trace->render_end_us;
+    }
+    if (trace_enabled_ && !trace->printed)
     {
         trace->printed = true;
         PrintTrace(trace, true, 0);
@@ -361,15 +397,19 @@ void FrameProbe::OnSwapped()
 // 每秒一行：帧率、丢帧、延迟与间隔分档
 void FrameProbe::ReportSecond()
 {
+    const auto now = NowUs();
+    const auto elapsed = qMax<qint64>(1, now - report_us_);
+    report_us_ = now;
     const int arrived = frames_arrived_.loadRelaxed();
     const int swapped = frames_swapped_.loadRelaxed();
-    const int dropped = frames_dropped_.loadRelaxed();
+    const int dropped = frames_dropped_.fetchAndStoreRelaxed(0);
+    const int peak = queue_max_.fetchAndStoreRelaxed(0);
 
     const int second_arrived = arrived - fps_last_arrived_;
     const int second_swapped = swapped - fps_last_swapped_;
     fps_last_arrived_ = arrived;
     fps_last_swapped_ = swapped;
-    fps_ = second_swapped;
+    fps_ = qRound(second_swapped * 1000000.0 / elapsed);
 
     // 取走但没上屏：窗口被遮挡 / 最小化 / 正在重建时，帧被 synchronize 拿走却没能画出来。
     // 这既不是我们的性能问题，也不是"被新帧顶掉"，必须单独计数，否则丢帧率会被它污染
@@ -387,7 +427,6 @@ void FrameProbe::ReportSecond()
     const int drawn_unswapped = qMax(0, drawn - second_swapped);
 
     const int dropped_second = dropped;
-    frames_dropped_.storeRelaxed(0);
 
     int lat_lt1 = lat_lt1_.fetchAndStoreRelaxed(0);
     int lat_1_2 = lat_1_2_.fetchAndStoreRelaxed(0);
@@ -414,19 +453,23 @@ void FrameProbe::ReportSecond()
     };
 
     const qint64 bytes = qsc::stream::VideoTraffic::Instance().TakeBytes();
-    const double mbps = static_cast<double>(bytes) * 8.0 / 1000000.0;
+    const double mbps = static_cast<double>(bytes) * 8.0 / elapsed;
+    qInfo() << "[window] endUs elapsedUs fps noNew arrivalGe1s swapGe1s latencyGe100ms arrival34/N swap34/N"
+            << now << elapsed << fps_ << repeats_.fetchAndStoreRelaxed(0) << long_arrivals_.fetchAndStoreRelaxed(0)
+            << long_swaps_.fetchAndStoreRelaxed(0) << long_latency_.fetchAndStoreRelaxed(0)
+            << gap_gt34 << gap_total << swap_gt34 << swap_total;
 
-    qInfo().noquote() << QStringLiteral("[perf] 1s 到达 %1 帧，上屏 %2 帧，丢 %3（%4%），画完未交换 %5，实际 %6 Mbps")
+    qInfo().noquote() << QStringLiteral("[perf] 本窗到达 %1 帧，新帧交换 %2 帧，丢 %3（%4%），绘制与新帧交换差 %5，实际 %6 Mbps")
                              .arg(second_arrived)
                              .arg(second_swapped)
                              .arg(dropped_second)
-                             .arg(lat_total > 0 ? (dropped_second * 100 / qMax(1, second_arrived)) : 0)
+                             .arg(second_arrived > 0 ? dropped_second * 100 / second_arrived : 0)
                              .arg(drawn_unswapped)
                              .arg(mbps, 0, 'f', 1);
 
     if (lat_total > 0)
     {
-        qInfo().noquote() << QStringLiteral("[perf]     上屏延迟 <1.5ms %1% / 1.5~2.5ms %2% / 2.5~3.5ms %3% / >3.5ms %4%，最大 %5 ms")
+        qInfo().noquote() << QStringLiteral("[perf] 画布到交换 <1ms %1% / 1~2ms %2% / 2~3ms %3% / >=3ms %4%，最大 %5 ms")
                                  .arg(percent(lat_lt1, lat_total))
                                  .arg(percent(lat_1_2, lat_total))
                                  .arg(percent(lat_2_3, lat_total))
@@ -435,7 +478,7 @@ void FrameProbe::ReportSecond()
     }
     if (gap_total > 0)
     {
-        qInfo().noquote() << QStringLiteral("[perf]     到达间隔 <8.5ms %1% / 8.5~17ms %2% / 17~34ms %3% / >34ms %4%")
+        qInfo().noquote() << QStringLiteral("[perf] 到达间隔 <8.5ms %1% / 8.5~17ms %2% / 17~34ms %3% / >=34ms %4%")
                                  .arg(percent(gap_lt85, gap_total))
                                  .arg(percent(gap_85_17, gap_total))
                                  .arg(percent(gap_17_34, gap_total))
@@ -443,14 +486,14 @@ void FrameProbe::ReportSecond()
     }
     if (swap_total > 0)
     {
-        qInfo().noquote() << QStringLiteral("[perf]     上屏间隔 <8.5ms %1% / 8.5~17ms %2% / 17~34ms %3% / >34ms %4%")
+        qInfo().noquote() << QStringLiteral("[perf] 新帧交换间隔 <8.5ms %1% / 8.5~17ms %2% / 17~34ms %3% / >=34ms %4%")
                                  .arg(percent(swap_lt85, swap_total))
                                  .arg(percent(swap_85_17, swap_total))
                                  .arg(percent(swap_17_34, swap_total))
                                  .arg(percent(swap_gt34, swap_total));
     }
 
-    qInfo().noquote() << QStringLiteral("[perf]     待上屏队列峰值 %1 帧").arg(queue_max_);
+    qInfo().noquote() << QStringLiteral("[perf]     待上屏队列峰值 %1 帧").arg(peak);
 
     // 渲染 pass 的去向：pass ≥ 画完 ≥ 交换；差额落在哪一栏就说明卡在哪一步
     qInfo().noquote() << QStringLiteral("[perf]     渲染 pass %1 / 画完 %2 / 交换 %3 / 无帧 %4 / 管线失败 %5 / 转色失败 %6")
@@ -461,11 +504,13 @@ void FrameProbe::ReportSecond()
                              .arg(pipe_fail)
                              .arg(conv_fail);
 
-    // 设备端出帧间隔：这是手机真实的节奏，和"我们取走的时刻"是两回事
+    // 先在锁内生成快照，解锁后才写日志。
+    std::unique_lock<std::mutex> guard(pts_mutex_);
+    QString pts_line;
     if (pts_samples_ > 0)
     {
         const auto pct = [this](int part) { return part * 100 / qMax(1, pts_samples_); };
-        qInfo().noquote() << QStringLiteral("[video] 1s 设备出帧间隔 <6 %1% / 6~7.5 %2% / 7.5~8.8 %3% / 8.8~10 %4% / 10~14 %5% / "
+        pts_line = QStringLiteral("[video] 解码输出PTS间隔 <6 %1% / 6~7.5 %2% / 7.5~8.8 %3% / 8.8~10 %4% / 10~14 %5% / "
                                            "14~18 %6% / >18 %7%｜平均 %8 ms，最小 %9，最大 %10，样本 %11")
                                  .arg(pct(pts_lt6_))
                                  .arg(pct(pts_6_75_))
@@ -492,6 +537,11 @@ void FrameProbe::ReportSecond()
     pts_gt18_ = 0;
     pts_min_us_ = 0;
     pts_max_us_ = 0;
+    guard.unlock();
+    if (!pts_line.isEmpty())
+    {
+        qInfo().noquote() << pts_line;
+    }
 
     Q_UNUSED(lat_lt1)
     Q_UNUSED(lat_1_2)

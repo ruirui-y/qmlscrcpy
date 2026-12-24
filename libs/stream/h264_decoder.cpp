@@ -1,4 +1,5 @@
 #include "stream/h264_decoder.h"
+#include "stream/video_pipeline_probe.h"
 #include "base/log.h"
 
 #include <QElapsedTimer>
@@ -404,15 +405,29 @@ bool H264Decoder::WaitForDecodeFence(const AVD3D12VASyncContext &sync)
         fence_event_ = ::CreateEventW(nullptr, FALSE, FALSE, nullptr);
         if (fence_event_ == nullptr)
         {
+            if (auto *probe = VideoPipelineProbe::Current())
+            {
+                probe->Fence(0, "create");
+            }
             return false;
         }
     }
     if (FAILED(sync.fence->SetEventOnCompletion(sync.fence_value, fence_event_)))
     {
+        if (auto *probe = VideoPipelineProbe::Current())
+        {
+            probe->Fence(0, "register");
+        }
         return false;
     }
     // 50ms 是兜底：真等不到也别把解码线程钉死，后面渲染时会再等一次
-    return ::WaitForSingleObject(fence_event_, 50) == WAIT_OBJECT_0;
+    const auto start = VideoPipelineProbe::Start();
+    const DWORD result = ::WaitForSingleObject(fence_event_, 50);
+    if (auto *probe = VideoPipelineProbe::Current())
+    {
+        probe->Fence(start, result == WAIT_OBJECT_0 ? nullptr : (result == WAIT_TIMEOUT ? "timeout" : "wait"));
+    }
+    return result == WAIT_OBJECT_0;
 }
 
 // 把解码器里已经解好的帧全取出来
@@ -486,4 +501,3 @@ bool H264Decoder::DrainFrames(QVector<Frame> &frames, QString *error)
 }
 
 } // namespace qsc::stream
-

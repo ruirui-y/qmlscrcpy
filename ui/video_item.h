@@ -177,7 +177,7 @@ private:
     std::atomic<int> frame_h_{0};                                                               // 最近一帧高
     QSize notified_size_;                                                                       // 已经通知给 QML 的尺寸
     std::atomic<bool> keep_aspect_{false};                                                      // true 保持宽高比居中，false 拉满
-    FrameProbe *probe_ = nullptr;                                                               // 埋点：帧序号、分档、每秒统计
+    std::shared_ptr<FrameProbe> probe_;                                                         // 交换回调只持有探针，不访问已析构的画布
     qsc::ui::AvSyncProbe *sync_probe_ = nullptr;                                                // 埋点：音视频偏差（只测不改行为）
     std::function<qint64()> audio_clock_;                                                       // 取"声卡正在播的 PTS"，没开音频时为空
     VideoInput *input_ = nullptr;                                                               // 输入：鼠标/键盘/键位映射/连点

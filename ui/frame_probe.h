@@ -11,12 +11,16 @@
 #include <QString>
 
 #include <memory>
+#include <mutex>
 
 class QMutex;
 
 // 一帧在管道里的事件记录；只在开了逐帧追踪时创建
 struct FrameTrace
 {
+    qint64 pts_us = 0;                                                                          // 手机媒体时间，不减电脑时间
+    qint64 taken_us = 0;                                                                        // 渲染线程拿到帧
+    qint64 draw_start_us = 0;                                                                   // 开始绘制
     quint64 id = 0;                                                                             // 帧序号
     qint64 arrive_us = 0;                                                                       // 到达画布的时刻
     qint64 gap_us = 0;                                                                          // 与上一帧的到达间隔
@@ -45,7 +49,7 @@ public:
     ~FrameProbe();
 
     bool Enabled() const { return trace_enabled_; }
-    qint64 NowUs() const { return clock_.nsecsElapsed() / 1000; }
+    qint64 NowUs() const;
 
     // ---- 视频线程 ----
     FrameArrival OnFrameArrived();                                                              // 到帧统一入口：取时刻、算间隔、分档、建追踪记录
@@ -84,7 +88,13 @@ private:
     qint64 TakeArrivalGap(qint64 now_us);                                                       // 算与上一帧的到达间隔
     void AccountGap(qint64 gap_us);                                                             // 到达间隔分档
 
-    QElapsedTimer clock_;
+    std::mutex pts_mutex_;                                                                      // 视频线程写，GUI 线程取快照
+    qint64 report_us_ = 0;                                                                      // 上次统计边界
+    bool drawn_new_ = false;                                                                    // 本轮确实绘制了新帧
+    QAtomicInt repeats_{0};                                                                     // 没有对应新帧的窗口交换
+    QAtomicInt long_latency_{0};                                                                // 画布到交换至少 100ms
+    QAtomicInt long_arrivals_{0};                                                               // 到达间隔至少一秒
+    QAtomicInt long_swaps_{0};                                                                  // 新帧交换间隔至少一秒
 
     bool trace_enabled_ = false;
     bool convert_report_ = false;                                                               // 转色统计是否打印（QS_TRACE_FRAMES=1）
@@ -125,7 +135,7 @@ private:
     qint64 pts_sum_us_ = 0;                                                                     // 这一秒的 PTS 间隔累计，算平均
     int pts_samples_ = 0;                                                                       // 这一秒参与统计的间隔数
     // 分档细化到 1ms 以内：120Hz 是 8.33ms、60Hz 是 16.67ms，粗档看不出"到底踩在哪"
-    int queue_max_ = 0;                                                                         // 这一秒队列水位峰值
+    QAtomicInt queue_max_{0};                                                                   // 本窗观测到的最大深度
     int pts_lt6_ = 0;                                                                           // <6ms（比 120Hz 还快，多见于连发）
     int pts_6_75_ = 0;                                                                          // 6~7.5ms
     int pts_75_88_ = 0;                                                                         // 7.5~8.8ms（正对 120Hz）

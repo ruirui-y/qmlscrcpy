@@ -76,7 +76,7 @@ bool ModifierDownNow(const QString &modifier)
 
 VideoItem::VideoItem(QQuickItem *parent) : QQuickRhiItem(parent)
 {
-    probe_ = new FrameProbe();
+    probe_ = std::make_shared<FrameProbe>();
     sync_probe_ = new qsc::ui::AvSyncProbe();
     input_ = new VideoInput(this);
     QObject::connect(input_, &VideoInput::SigControlMessage, this, &VideoItem::SigControlMessageReady);
@@ -126,7 +126,6 @@ VideoItem::VideoItem(QQuickItem *parent) : QQuickRhiItem(parent)
 
 VideoItem::~VideoItem()
 {
-    delete probe_;
     probe_ = nullptr;
     delete sync_probe_;
     sync_probe_ = nullptr;
@@ -178,10 +177,13 @@ void VideoItem::Present(const Frame &frame)
 
     const FrameArrival arrival = probe_->OnFrameArrived();
     const FrameTracePtr trace = arrival.trace;
+    if (trace)
+    {
+        trace->pts_us = frame.PtsUs();
+    }
 
     FrameTracePtr dropped_trace;
     qint64 dropped_alive_us = 0;
-    bool full = false;
     bool size_changed = false;
     {
         // 丢旧帧必须和渲染线程的取帧互斥：两边都会 Pop，同一格会被 move 两次，
@@ -200,7 +202,7 @@ void VideoItem::Present(const Frame &frame)
                     dropped_trace = old.trace;
                     dropped_alive_us = arrival.now_us - old.trace->arrive_us;
                 }
-                full = true;
+                probe_->MarkDropped();
             }
         }
         else
@@ -213,7 +215,7 @@ void VideoItem::Present(const Frame &frame)
                     dropped_trace = old.trace;
                     dropped_alive_us = arrival.now_us - old.trace->arrive_us;
                 }
-                full = true;
+                probe_->MarkDropped();
             }
         }
     }
@@ -230,10 +232,6 @@ void VideoItem::Present(const Frame &frame)
     probe_->MarkArrived();
     probe_->OnQueueDepth(static_cast<int>(pending_.Size()));                                    // 队列水位
     probe_->OnVideoPts(frame.PtsUs());                                                          // 设备端出帧节奏
-    if (full)
-    {
-        probe_->MarkDropped();
-    }
 
     // 尺寸变了（设备旋转）才通知 QML；emit 只能在 GUI 线程做，投递一次
     if (size_changed)
@@ -388,11 +386,11 @@ void VideoItem::componentComplete()
         return;
     }
 
-    // 交换缓冲发生在我们看不见的地方，接 frameSwapped 才能量到它阻塞了多久。
-    // Qt6 里 Qt::UniqueConnection 配 lambda 会直接断言（Qt5 是静默忽略），这里靠 swap_hooked_ 保证只接一次
-    QObject::connect(window(), &QQuickWindow::frameSwapped, this, [this]() { MarkSwapped(); });
-
-    // 渲染线程刚开始这一轮的时刻：它到 synchronize 之间的差就是 Qt 自己的准备工作
+    // 在交换信号发出时就结账，不能等 GUI 排队回来再读下一轮的帧。
+    QObject::connect(window(), &QQuickWindow::frameSwapped, this, [probe = probe_]()
+    {
+        probe->OnSwapped();
+    }, Qt::DirectConnection);
 }
 
 #pragma region input // Qt 事件转发到 VideoInput

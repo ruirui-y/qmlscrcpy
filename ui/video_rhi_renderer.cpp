@@ -249,6 +249,7 @@ void VideoRhiRenderer::synchronize(QQuickRhiItem *item)
     }
 
     item_->BeginSyncPass();
+    trace_.reset();
     const qint64 pass_start_us = item_->SyncStartUs();
     item_->SetPassArriveUs(0);
     item_->SetPassSyncUs(pass_start_us);
@@ -261,6 +262,10 @@ void VideoRhiRenderer::synchronize(QQuickRhiItem *item)
         return;
     }
     item_->MarkTaken();                                                                         // 记一笔"取走"：窗口不可见时这帧画不出来，不能算成丢帧
+    if (trace)
+    {
+        trace->taken_us = item_->ClockUs();
+    }
 
     // 两条路径对称：硬解只搬结构体（像素留显存），软解逐行搬两个平面
     if (frame.HasNative())
