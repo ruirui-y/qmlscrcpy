@@ -1,7 +1,6 @@
 #pragma once
 
-// RHI 版视频渲染器：把一帧 NV12 用两张平面纹理（R8 + RG8）上传，着色器里转 RGB。
-// 只保留一条路径（CPU 读回 + 上传），不碰 VideoProcessor / 原生纹理包装。
+// 硬解用原生纹理，软解将 CPU 平面整理成 NV12 并上传 R8 + RG8 纹理。
 
 #include <QByteArray>
 #include <QSize>

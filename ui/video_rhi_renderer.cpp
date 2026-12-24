@@ -1,6 +1,7 @@
 #include "ui/video_rhi_renderer.h"
 
 #include "ui/video_item.h"
+#include "stream/nv12_upload.h"
 
 #include <QCoreApplication>
 #include <QDebug>
@@ -157,8 +158,7 @@ bool VideoRhiRenderer::EnsurePipeline(const QSize &size)
     rgba_bindings_ = nullptr;
     delete rgba_texture_;
     rgba_texture_ = nullptr;
-    convert_.Release();
-
+    // 同一渲染器重连后可能切回硬解，转色器跟随 RHI 一起释放。
     texture_y_ = rhi_->newTexture(QRhiTexture::R8, size);
     texture_uv_ = rhi_->newTexture(QRhiTexture::RG8, uv_size);
     if (!texture_y_->create() || !texture_uv_->create())
@@ -229,9 +229,7 @@ void VideoRhiRenderer::ReleaseResources()
     sampler_ = nullptr;
 }
 
-// Qt 在 GUI 线程调：只做内存拷贝和状态记录，不碰 GPU
-// 【架构】线程：GUI 线程（参数是 QQuickRhiItem*，QQuickItem 只能在这条线程碰）
-// 输入：画布取走的最新一帧——零拷贝时只有 32 字节结构体，CPU 路径是 NV12 两平面
+// 渲染线程同步时 GUI 线程被阻塞。硬解保留纹理，软解把 CPU 帧整理成 NV12。
 // 输出：native_frame_ 或 plane_y_/plane_uv_｜同步：靠 Qt 保证 synchronize 先于 render
 void VideoRhiRenderer::synchronize(QQuickRhiItem *item)
 {
@@ -295,21 +293,13 @@ void VideoRhiRenderer::SyncSoftwareFrame(const qsc::stream::Frame &frame)
     frame_has_native_ = false;
     native_frame_ = qsc::stream::Frame();                                                       // 从硬解切软解时把上一张纹理放掉
 
-    const QSize size = frame.Size();
-    const int chroma_height = (size.height() + 1) / 2;
-    plane_y_.resize(size.width() * size.height());
-    plane_uv_.resize(size.width() * chroma_height);
-    for (int row = 0; row < size.height(); ++row)
+    has_frame_ = qsc::stream::PackNv12(frame, plane_y_, plane_uv_);
+    if (!has_frame_)
     {
-        memcpy(plane_y_.data() + row * size.width(), frame.Y() + row * frame.StrideY(), size.width());
+        qWarning() << "[rhi] 软解帧平面或行跨度无效" << frame.Size();
+        return;
     }
-    for (int chroma_row = 0; chroma_row < chroma_height; ++chroma_row)
-    {
-        memcpy(plane_uv_.data() + chroma_row * size.width(), frame.U() + chroma_row * frame.StrideU(), size.width());
-    }
-
-    frame_size_ = size;
-    has_frame_ = true;
+    frame_size_ = frame.Size();
 }
 
 // 每帧的绘制入口：零拷贝走 RenderNativeFrame，软解走 CPU 两平面路径
