@@ -1,4 +1,4 @@
-<mxfile host="localhost" pages="7">
+<mxfile host="localhost" pages="10">
   <diagram id="5b1dqgqn-gecc" name="00-有线与无线完整链路对照">
     <mxGraphModel dx="1762" dy="847" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
       <root>
@@ -398,14 +398,14 @@
     </mxGraphModel>
   </diagram>
   <diagram id="page-05-pipeline-probe" name="05-读线程分段探针">
-    <mxGraphModel dx="1762" dy="847" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+    <mxGraphModel dx="1762" dy="847" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1320" pageHeight="880" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="p5-title" parent="1" style="text;align=left;verticalAlign=middle;fontSize=24;fontStyle=1;fontColor=#1f2937;whiteSpace=wrap;html=1;" value="读线程分段探针：一条串行链路，四段账 + 账外其他" vertex="1">
+        <mxCell id="p5-title" parent="1" style="text;align=left;verticalAlign=middle;fontSize=24;fontStyle=1;fontColor=#1f2937;whiteSpace=wrap;html=1;" value="读线程分段探针 v2　｜　相邻两次输出之间，时间花在哪里" vertex="1">
           <mxGeometry height="40" width="1180" x="60" y="22" as="geometry" />
         </mxCell>
-        <mxCell id="p5-subtitle" parent="1" style="text;align=left;fontSize=13;fontColor=#4b5563;whiteSpace=wrap;html=1;" value="对应 docs/06-无线投屏优化/04-读线程分段探针.md｜QS_TRACE_PIPE=1（独立开关）" vertex="1">
+        <mxCell id="p5-subtitle" parent="1" style="text;align=left;fontSize=13;fontColor=#4b5563;whiteSpace=wrap;html=1;" value="QS_TRACE_PIPE=1　·　对应 docs/06-无线投屏优化/06-逐包对照与集中到帧.md" vertex="1">
           <mxGeometry height="24" width="1180" x="60" y="64" as="geometry" />
         </mxCell>
         <mxCell id="p5-wait" parent="1" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=1.5;fontSize=14;align=left;spacingLeft=14;whiteSpace=wrap;html=1;" value="1 等待 socket 可读&lt;br&gt;waitForReadyRead(50)｜缓存够包时不调用" vertex="1">
@@ -414,7 +414,7 @@
         <mxCell id="p5-read" parent="1" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=1.5;fontSize=14;align=left;spacingLeft=14;whiteSpace=wrap;html=1;" value="2 读取并追加缓存&lt;br&gt;readAll + append｜可一次取回多包字节" vertex="1">
           <mxGeometry height="86" width="360" x="60" y="230" as="geometry" />
         </mxCell>
-        <mxCell id="p5-packet" parent="1" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=1.5;fontSize=14;align=left;spacingLeft=14;whiteSpace=wrap;html=1;" value="3 收齐完整包并落账&lt;br&gt;Parse + EndPacket｜Push 前快照缓存" vertex="1">
+        <mxCell id="p5-packet" parent="1" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=1.5;fontSize=14;align=left;spacingLeft=14;whiteSpace=wrap;html=1;" value="3 收齐普通视频包&lt;br&gt;Packet 记录时刻和缓存余量" vertex="1">
           <mxGeometry height="86" width="360" x="60" y="345" as="geometry" />
         </mxCell>
         <mxCell id="p5-push" parent="1" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=1.5;fontSize=14;align=left;spacingLeft=14;whiteSpace=wrap;html=1;" value="4 同步 Push（含 EAGAIN 重试）&lt;br&gt;发送 / Drain / Wrap / 解码围栏" vertex="1">
@@ -435,19 +435,19 @@
         <mxCell id="p5-edge4" edge="1" parent="1" source="p5-push" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=block;strokeColor=#4d4d4d;strokeWidth=1.5;exitX=0.5;exitY=1;entryX=0.5;entryY=0;fontSize=11;fontColor=#333333;labelBackgroundColor=#ffffff;html=1;" target="p5-emit" value="同线程">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="p5-m1" parent="1" style="rounded=1;fillColor=#eef5ff;strokeColor=#6c8ebf;dashed=1;fontSize=13;align=left;spacingLeft=14;whiteSpace=wrap;html=1;" value="探针：等待&lt;br&gt;调用 / 成功 / 超时 / 失败｜总、均、最大" vertex="1">
+        <mxCell id="p5-m1" parent="1" style="rounded=1;fillColor=#eef5ff;strokeColor=#6c8ebf;dashed=1;fontSize=13;align=left;spacingLeft=14;whiteSpace=wrap;html=1;" value="等待 wait&lt;br&gt;累计可读等待、超时与错误次数" vertex="1">
           <mxGeometry height="86" width="330" x="510" y="115" as="geometry" />
         </mxCell>
-        <mxCell id="p5-m2" parent="1" style="rounded=1;fillColor=#eef5ff;strokeColor=#6c8ebf;dashed=1;fontSize=13;align=left;spacingLeft=14;whiteSpace=wrap;html=1;" value="探针：读取&lt;br&gt;调用次数、单次字节、均 / 最大｜实收 KB" vertex="1">
+        <mxCell id="p5-m2" parent="1" style="rounded=1;fillColor=#eef5ff;strokeColor=#6c8ebf;dashed=1;fontSize=13;align=left;spacingLeft=14;whiteSpace=wrap;html=1;" value="读取 read&lt;br&gt;readAll 与追加耗时、次数、字节数" vertex="1">
           <mxGeometry height="86" width="330" x="510" y="230" as="geometry" />
         </mxCell>
-        <mxCell id="p5-m3" parent="1" style="rounded=1;fillColor=#eef5ff;strokeColor=#6c8ebf;dashed=1;fontSize=13;align=left;spacingLeft=14;whiteSpace=wrap;html=1;" value="探针：完整包间隔 / 缓存&lt;br&gt;17 / 34 / 50ms 计数｜剩余与 Socket 可读" vertex="1">
+        <mxCell id="p5-m3" parent="1" style="rounded=1;fillColor=#eef5ff;strokeColor=#6c8ebf;dashed=1;fontSize=13;align=left;spacingLeft=14;whiteSpace=wrap;html=1;" value="最近普通包&lt;br&gt;packetGap / payload / size / left" vertex="1">
           <mxGeometry height="86" width="330" x="510" y="345" as="geometry" />
         </mxCell>
-        <mxCell id="p5-m4" parent="1" style="rounded=1;fillColor=#eef5ff;strokeColor=#6c8ebf;dashed=1;fontSize=13;align=left;spacingLeft=14;whiteSpace=wrap;html=1;" value="探针：解码&lt;br&gt;整次 Push 均 / 最大｜零帧 / 一帧 / 多帧" vertex="1">
+        <mxCell id="p5-m4" parent="1" style="rounded=1;fillColor=#eef5ff;strokeColor=#6c8ebf;dashed=1;fontSize=13;align=left;spacingLeft=14;whiteSpace=wrap;html=1;" value="解码 push&lt;br&gt;累计 Push 时间与次数、围栏等待" vertex="1">
           <mxGeometry height="86" width="330" x="510" y="460" as="geometry" />
         </mxCell>
-        <mxCell id="p5-m5" parent="1" style="rounded=1;fillColor=#eef5ff;strokeColor=#6c8ebf;dashed=1;fontSize=13;align=left;spacingLeft=14;whiteSpace=wrap;html=1;" value="探针：入队&lt;br&gt;调用次数、均 / 最大｜帧起点差算输出间隔" vertex="1">
+        <mxCell id="p5-m5" parent="1" style="rounded=1;fillColor=#eef5ff;strokeColor=#6c8ebf;dashed=1;fontSize=13;align=left;spacingLeft=14;whiteSpace=wrap;html=1;" value="派发 dispatch&lt;br&gt;前一次直连回调耗时计入本次间隔" vertex="1">
           <mxGeometry height="86" width="330" x="510" y="575" as="geometry" />
         </mxCell>
         <mxCell id="p5-link1" edge="1" parent="1" source="p5-wait" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=block;strokeColor=#6c8ebf;strokeWidth=1.2;dashed=1;exitX=1;exitY=0.5;fontSize=11;fontColor=#1f5a8a;labelBackgroundColor=#ffffff;html=1;entryX=0;entryY=0.3209;entryDx=0;entryDy=0;" target="p5-m1" value="计时">
@@ -477,39 +477,39 @@
         <mxCell id="p5-b4" parent="1" style="rounded=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=13;align=left;spacingLeft=14;spacingRight=10;whiteSpace=wrap;html=1;" value="边界 ④　入队 ≠ 上屏，日志 ≠ 端到端&lt;br&gt;emit 只到画布入口；没有采集 / 显示端时间与内核、ADB 积压。" vertex="1">
           <mxGeometry height="125" width="350" x="910" y="544" as="geometry" />
         </mxCell>
-        <mxCell id="p5-code" parent="1" style="rounded=1;fillColor=#ffffff;strokeColor=#666666;fontFamily=Consolas;fontSize=13;align=left;spacingLeft=14;verticalAlign=middle;whiteSpace=wrap;html=1;" value="&lt;b&gt;关键时间账（伪代码）&lt;/b&gt;&lt;br&gt;gap   = t_BeginEmit[i] - t_BeginEmit[i-1]&lt;br&gt;other = gap - (emit + wait + read + decode)&lt;br&gt;fence 是 decode 的子集，不重复相加" vertex="1">
+        <mxCell id="p5-code" parent="1" style="rounded=1;fillColor=#ffffff;strokeColor=#666666;fontFamily=Consolas;fontSize=13;align=left;spacingLeft=14;verticalAlign=middle;whiteSpace=wrap;html=1;" value="&lt;b&gt;以相邻两次 Output 为界，单位为微秒&lt;/b&gt;&lt;br&gt;gap = now - previousOutput&lt;br&gt;other = gap - dispatch - wait - read - push&lt;br&gt;fence 已包含在 push 中，保留有符号的 other" vertex="1">
           <mxGeometry height="105" width="780" x="60" y="690" as="geometry" />
         </mxCell>
-        <mxCell id="p5-footer" parent="1" style="text;align=left;fontSize=12;fontColor=#4b5563;whiteSpace=wrap;html=1;" value="窗口：EndEmit 到点满 1 秒才打印｜每窗口保留 Top3 长间隔现场｜断开不补打｜阈值计数不是分位数" vertex="1">
+        <mxCell id="p5-footer" parent="1" style="text;align=left;fontSize=12;fontColor=#4b5563;whiteSpace=wrap;html=1;" value="每次输出间隔 ≥34 ms 均记 [stall]　｜　Dispatched 时满 1 秒汇总 [pipe]　｜　断开不补打尾窗" vertex="1">
           <mxGeometry height="24" width="1180" x="60" y="812" as="geometry" />
         </mxCell>
       </root>
     </mxGraphModel>
   </diagram>
   <diagram id="page-06-pipeline-probe-boundary" name="06-分段探针开关与观测边界">
-    <mxGraphModel dx="1762" dy="847" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="827" pageHeight="1169" math="0" shadow="0">
+    <mxGraphModel dx="1762" dy="847" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1320" pageHeight="880" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
-        <mxCell id="p6-title" parent="1" style="text;align=left;verticalAlign=middle;fontSize=24;fontStyle=1;fontColor=#1f2937;whiteSpace=wrap;html=1;" value="分段探针：独立开关、线程生命周期与观测边界" vertex="1">
+        <mxCell id="p6-title" parent="1" style="text;align=left;verticalAlign=middle;fontSize=24;fontStyle=1;fontColor=#1f2937;whiteSpace=wrap;html=1;" value="探针 v2　｜　读线程与显示侧如何对齐" vertex="1">
           <mxGeometry height="40" width="1180" x="60" y="22" as="geometry" />
         </mxCell>
-        <mxCell id="p6-subtitle" parent="1" style="text;align=left;fontSize=13;fontColor=#4b5563;whiteSpace=wrap;html=1;" value="对应 docs/06-无线投屏优化/04-读线程分段探针.md｜只用一个 QElapsedTimer 计时，不接管解码器所有权" vertex="1">
+        <mxCell id="p6-subtitle" parent="1" style="text;align=left;fontSize=13;fontColor=#4b5563;whiteSpace=wrap;html=1;" value="客户端统一使用 steady_clock 微秒　·　对应 docs/06-无线投屏优化/06-逐包对照与集中到帧.md" vertex="1">
           <mxGeometry height="24" width="1180" x="60" y="64" as="geometry" />
         </mxCell>
-        <mxCell id="p6-env" parent="1" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=1.5;fontSize=14;align=center;verticalAlign=middle;spacing=10;whiteSpace=wrap;html=1;" value="① 设置独立开关&lt;br&gt;启动前 QS_TRACE_PIPE=1｜构造时只读一次" vertex="1">
+        <mxCell id="p6-env" parent="1" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=1.5;fontSize=14;align=center;verticalAlign=middle;spacing=10;whiteSpace=wrap;html=1;" value="① 设置独立开关&lt;br&gt;启动前设置 QS_TRACE_PIPE=1" vertex="1">
           <mxGeometry height="110" width="290" x="60" y="120" as="geometry" />
         </mxCell>
         <mxCell id="p6-check" parent="1" style="rhombus;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=1.5;fontSize=14;fontStyle=1;whiteSpace=wrap;html=1;" value="读取值 == 1？" vertex="1">
           <mxGeometry height="134" width="180" x="440" y="108" as="geometry" />
         </mxCell>
-        <mxCell id="p6-on" parent="1" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=1.5;fontSize=14;align=center;verticalAlign=middle;spacing=10;whiteSpace=wrap;html=1;" value="② 开启路径&lt;br&gt;分配 State｜Start() 启动同一个 QElapsedTimer 并归零" vertex="1">
+        <mxCell id="p6-on" parent="1" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=1.5;fontSize=14;align=center;verticalAlign=middle;spacing=10;whiteSpace=wrap;html=1;" value="② 建立读线程局部探针&lt;br&gt;分配 State 并登记 current_" vertex="1">
           <mxGeometry height="120" width="250" x="680" y="115" as="geometry" />
         </mxCell>
-        <mxCell id="p6-run" parent="1" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=1.5;fontSize=14;align=center;verticalAlign=middle;spacing=10;whiteSpace=wrap;html=1;" value="③ 读线程打点（同一线程）&lt;br&gt;等待 / 读取 / 完整包 / Push / 发帧｜进出各取时刻" vertex="1">
+        <mxCell id="p6-run" parent="1" style="rounded=1;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=1.5;fontSize=14;align=center;verticalAlign=middle;spacing=10;whiteSpace=wrap;html=1;" value="③ 读线程与画布&lt;br&gt;按输出 id 关联，使用 PTS 复核" vertex="1">
           <mxGeometry height="120" width="285" x="975" y="115" as="geometry" />
         </mxCell>
-        <mxCell id="p6-off" parent="1" style="rounded=1;fillColor=#ffffff;strokeColor=#6c8ebf;dashed=1;strokeWidth=1.2;fontSize=13;align=center;verticalAlign=middle;spacing=10;whiteSpace=wrap;html=1;" value="关闭路径：接口先判空返回&lt;br&gt;无 State、无计时器、无 [pipe] / [stall]" vertex="1">
+        <mxCell id="p6-off" parent="1" style="rounded=1;fillColor=#ffffff;strokeColor=#6c8ebf;dashed=1;strokeWidth=1.2;fontSize=13;align=center;verticalAlign=middle;spacing=10;whiteSpace=wrap;html=1;" value="关闭 PIPE&lt;br&gt;不分配读线程状态，无 [pipe] 和 [stall]" vertex="1">
           <mxGeometry height="100" width="440" x="310" y="310" as="geometry" />
         </mxCell>
         <mxCell id="p6-e1" edge="1" parent="1" source="p6-env" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=block;strokeColor=#4d4d4d;strokeWidth=1.5;exitX=1;exitY=0.5;entryX=0;entryY=0.5;fontSize=12;fontColor=#333333;labelBackgroundColor=#ffffff;html=1;" target="p6-check" value="读取一次">
@@ -524,20 +524,755 @@
         <mxCell id="p6-e4" edge="1" parent="1" source="p6-check" style="edgeStyle=orthogonalEdgeStyle;rounded=0;endArrow=block;strokeColor=#4d4d4d;strokeWidth=1.5;exitX=0.5;exitY=1;entryX=0.5;entryY=0;fontSize=12;fontColor=#333333;labelBackgroundColor=#ffffff;html=1;" target="p6-off" value="否｜保持关闭">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="p6-code" parent="1" style="rounded=1;fillColor=#ffffff;strokeColor=#666666;fontFamily=Consolas;fontSize=12;align=left;spacingLeft=14;spacingTop=10;verticalAlign=top;whiteSpace=wrap;html=1;" value="&lt;b&gt;关键伪代码（口径示意）&lt;/b&gt;&lt;br&gt;probe = (QS_TRACE_PIPE == 1) ? State() : null&lt;br&gt;Start(): timer.start(); reset(all)&lt;br&gt;&lt;br&gt;BeginEmit():&lt;br&gt;　gap = now() - prevEmit&lt;br&gt;　other = gap - present - wait - read - decode&lt;br&gt;　prevEmit = now(); reset(segment)&lt;br&gt;EndEmit():&lt;br&gt;　present += now() - emitStart&lt;br&gt;　if now() - windowStart &gt;= 1s:&lt;br&gt;　　printWindow(); reset(window)" vertex="1">
+        <mxCell id="p6-code" parent="1" style="rounded=1;fillColor=#ffffff;strokeColor=#666666;fontFamily=Consolas;fontSize=12;align=left;spacingLeft=14;spacingTop=10;verticalAlign=top;whiteSpace=wrap;html=1;" value="&lt;b&gt;从一帧到日志&lt;/b&gt;&lt;br&gt;&lt;br&gt;Packet   记录最近输入包的 PTS 与完整包间隔&lt;br&gt;Push     记录本次解码耗时和输出数&lt;br&gt;Output   每次输出递增 id，结清上一段时间&lt;br&gt;         gap ≥ 34 ms 时打印 [stall]&lt;br&gt;Present  直连传递输出 id 与 PTS&lt;br&gt;Dispatched  累计派发时间，满 1 秒打印 [pipe]&lt;br&gt;&lt;br&gt;交换新帧时检查到达间隔、交换间隔与画布耗时&lt;br&gt;任一项 ≥ 34 ms 时打印 [display]&lt;br&gt;按 gap 列筛交换停顿，用 [window] 复查窗口统计" vertex="1">
           <mxGeometry height="290" width="600" x="60" y="430" as="geometry" />
         </mxCell>
-        <mxCell id="p6-r1" parent="1" style="rounded=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=13;align=left;spacingLeft=14;spacingRight=10;whiteSpace=wrap;html=1;" value="&lt;b&gt;开启时的观察者效应&lt;/b&gt;&lt;br&gt;每个括号取时刻；每窗口 11 行摘要 + 最多 10 行异常；打印可能落进下一段 other 并制造抖动。" vertex="1">
+        <mxCell id="p6-r1" parent="1" style="rounded=1;fillColor=#f5f5f5;strokeColor=#666666;fontSize=13;align=left;spacingLeft=14;spacingRight=10;whiteSpace=wrap;html=1;" value="&lt;b&gt;打开开关&lt;/b&gt;&lt;br&gt;启用帧追踪。每个长间隔都可能产生日志，打印开销也会影响下一段计时。" vertex="1">
           <mxGeometry height="105" width="550" x="710" y="430" as="geometry" />
         </mxCell>
-        <mxCell id="p6-r2" parent="1" style="rounded=1;fillColor=#eef5ff;strokeColor=#6c8ebf;dashed=1;fontSize=13;align=left;spacingLeft=14;spacingRight=10;whiteSpace=wrap;html=1;" value="&lt;b&gt;关闭开关时仍发生&lt;/b&gt;&lt;br&gt;包装函数调用、参数传递、指针判空；并非零指令，但没有 State、计时器、探针输出。" vertex="1">
+        <mxCell id="p6-r2" parent="1" style="rounded=1;fillColor=#eef5ff;strokeColor=#6c8ebf;dashed=1;fontSize=13;align=left;spacingLeft=14;spacingRight=10;whiteSpace=wrap;html=1;" value="&lt;b&gt;对齐注意事项&lt;/b&gt;&lt;br&gt;一个输入包可以没有输出，也可能输出多帧。只在同一会话内匹配输出 id。" vertex="1">
           <mxGeometry height="105" width="550" x="710" y="550" as="geometry" />
         </mxCell>
         <mxCell id="p6-r3" parent="1" style="rounded=1;fillColor=#f8cecc;strokeColor=#b85450;fontSize=13;align=left;spacingLeft=14;spacingRight=10;whiteSpace=wrap;html=1;" value="&lt;b&gt;这些仍不能回答&lt;/b&gt;&lt;br&gt;内核 / TCP / ADB 队列与窗口积压、GPU 纯耗时、WiFi / TCP 重传、采集到上屏的端到端延迟。" vertex="1">
           <mxGeometry height="130" width="550" x="710" y="670" as="geometry" />
         </mxCell>
-        <mxCell id="p6-footer" parent="1" style="text;align=left;fontSize=12;fontColor=#4b5563;whiteSpace=wrap;html=1;" value="只作独立复核轮，不能与安静主测同轮混用｜样本是计数 / 总和 / 均值 / 最大值，不反推分位数" vertex="1">
+        <mxCell id="p6-footer" parent="1" style="text;align=left;fontSize=12;fontColor=#4b5563;whiteSpace=wrap;html=1;" value="常规日志只记录异常现场和窗口摘要　｜　逐包 P99 由独立实验副本计算，详见第 08 页" vertex="1">
           <mxGeometry height="24" width="1180" x="60" y="816" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="probe-07" name="07-硬解启动与软解色度">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1320" pageHeight="860" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p7-2" parent="1" vertex="1" value="07" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#FFFFFF;fontSize=23;fontStyle=1;fillColor=#17314A;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="38" width="68" height="52" />
+        </mxCell>
+        <mxCell id="p7-3" parent="1" vertex="1" value="先让画布初始化，再选择解码方式" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=30;fontStyle=1;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="140" y="35" width="1130" height="56" />
+        </mxCell>
+        <mxCell id="p7-4" parent="1" vertex="1" value="修复前，USB 和 WiFi 都出现过设备迟到。首帧到达后，标题栏显示实际 GPU 或 CPU。" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#506780;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="104" width="1220" height="34" />
+        </mxCell>
+        <mxCell id="p7-5" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#D7E3ED;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="150" width="1220" height="2" />
+        </mxCell>
+        <mxCell id="p7-6" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#D7E3ED;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="791" width="1220" height="2" />
+        </mxCell>
+        <mxCell id="p7-7" parent="1" vertex="1" value="2026-12-24     /     RMX5010     ·     654 × 1440     /     docs/06-无线投屏优化/05-硬解启动与软解绿条复盘.md" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#506780;fontSize=15;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="802" width="1190" height="36" />
+        </mxCell>
+        <mxCell id="p7-8" parent="1" vertex="1" value="01    启动时序   /   视频线程等待设备，界面仍能绘制" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=20;fontStyle=1;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="171" width="1200" height="36" />
+        </mxCell>
+        <mxCell id="p7-9" parent="1" vertex="1" value="通知连接成功&lt;br&gt;QML 显示窗口" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=18;fontStyle=1;fillColor=#F2F6FA;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="228" width="225" height="84" />
+        </mxCell>
+        <mxCell id="p7-10" parent="1" vertex="1" value="请求画布更新&lt;br&gt;启动读线程" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=18;fontStyle=1;fillColor=#F2F6FA;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="325" y="228" width="225" height="84" />
+        </mxCell>
+        <mxCell id="p7-11" parent="1" vertex="1" value="WaitForDevice&lt;br&gt;等待渲染线程交出设备" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#4469A5;fontSize=18;fontStyle=1;fillColor=#EAF0FB;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="600" y="228" width="320" height="84" />
+        </mxCell>
+        <mxCell id="p7-12" parent="1" vertex="1" value="设备就绪，硬解成功&lt;br&gt;GPU" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#057A71;fontSize=18;fontStyle=1;fillColor=#E3F6F1;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="980" y="228" width="290" height="84" />
+        </mxCell>
+        <mxCell id="edge13" parent="1" edge="1" source="p7-9" target="p7-10" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeWidth=2;strokeColor=#69829A;html=1;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="edge14" parent="1" edge="1" source="p7-10" target="p7-11" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeWidth=2;strokeColor=#69829A;html=1;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="edge15" parent="1" edge="1" source="p7-11" target="p7-12" style="edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeWidth=2;strokeColor=#69829A;html=1;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="p7-16" parent="1" vertex="1" value="超时或硬解打开失败&lt;br&gt;CPU 兜底" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#B8462B;fontSize=18;fontStyle=1;fillColor=#FCEDE6;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="980" y="354" width="290" height="84" />
+        </mxCell>
+        <mxCell id="edge17" parent="1" edge="1" source="p7-11" target="p7-16" style="exitX=1;exitY=0.8;entryX=0;entryY=0.5;edgeStyle=orthogonalEdgeStyle;endArrow=block;strokeWidth=2;strokeColor=#69829A;html=1;">
+          <mxGeometry as="geometry" relative="1" />
+        </mxCell>
+        <mxCell id="p7-18" parent="1" vertex="1" value="旧流程选定 CPU 后，设备才交给画布" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#B8462B;fontSize=18;fontStyle=1;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="343" width="520" height="38" />
+        </mxCell>
+        <mxCell id="p7-19" parent="1" vertex="1" value="USB 晚 386 ms      /      WiFi 晚 264 ms" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#506780;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="387" width="520" height="34" />
+        </mxCell>
+        <mxCell id="p7-20" parent="1" vertex="1" value="最长等待 3 秒，每次至多等 50 ms&lt;br&gt;主动选择软解时跳过等待" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#506780;fontSize=16;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="585" y="354" width="350" height="84" />
+        </mxCell>
+        <mxCell id="p7-21" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#D7E3ED;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="464" width="1220" height="2" />
+        </mxCell>
+        <mxCell id="p7-22" parent="1" vertex="1" value="02    软解上传   /   每个 UV 行必须交错取自两个平面" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=20;fontStyle=1;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="481" width="1200" height="40" />
+        </mxCell>
+        <mxCell id="p7-23" parent="1" vertex="1" value="U 平面  327 B" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#4469A5;fontSize=16;fontStyle=1;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="546" width="150" height="48" />
+        </mxCell>
+        <mxCell id="p7-24" parent="1" vertex="1" value="U0" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#FFFFFF;fontSize=17;fontStyle=1;fillColor=#4469A5;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="208" y="546" width="68" height="48" />
+        </mxCell>
+        <mxCell id="p7-25" parent="1" vertex="1" value="U1" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#FFFFFF;fontSize=17;fontStyle=1;fillColor=#4469A5;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="281" y="546" width="68" height="48" />
+        </mxCell>
+        <mxCell id="p7-26" parent="1" vertex="1" value="…" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#FFFFFF;fontSize=17;fontStyle=1;fillColor=#4469A5;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="354" y="546" width="68" height="48" />
+        </mxCell>
+        <mxCell id="p7-27" parent="1" vertex="1" value="U326" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#FFFFFF;fontSize=17;fontStyle=1;fillColor=#4469A5;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="427" y="546" width="68" height="48" />
+        </mxCell>
+        <mxCell id="p7-28" parent="1" vertex="1" value="V 平面  327 B" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#057A71;fontSize=16;fontStyle=1;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="618" width="150" height="48" />
+        </mxCell>
+        <mxCell id="p7-29" parent="1" vertex="1" value="V0" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#FFFFFF;fontSize=17;fontStyle=1;fillColor=#057A71;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="208" y="618" width="68" height="48" />
+        </mxCell>
+        <mxCell id="p7-30" parent="1" vertex="1" value="V1" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#FFFFFF;fontSize=17;fontStyle=1;fillColor=#057A71;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="281" y="618" width="68" height="48" />
+        </mxCell>
+        <mxCell id="p7-31" parent="1" vertex="1" value="…" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#FFFFFF;fontSize=17;fontStyle=1;fillColor=#057A71;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="354" y="618" width="68" height="48" />
+        </mxCell>
+        <mxCell id="p7-32" parent="1" vertex="1" value="V326" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#FFFFFF;fontSize=17;fontStyle=1;fillColor=#057A71;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="427" y="618" width="68" height="48" />
+        </mxCell>
+        <mxCell id="p7-33" parent="1" vertex="1" value="分别按行跨度读取&lt;br&gt;U、V 交错  →" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#506780;fontSize=16;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="510" y="554" width="194" height="100" />
+        </mxCell>
+        <mxCell id="p7-34" parent="1" vertex="1" value="U0" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#FFFFFF;fontSize=17;fontStyle=1;fillColor=#4469A5;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="710" y="582" width="75" height="48" />
+        </mxCell>
+        <mxCell id="p7-35" parent="1" vertex="1" value="V0" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#FFFFFF;fontSize=17;fontStyle=1;fillColor=#057A71;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="790" y="582" width="75" height="48" />
+        </mxCell>
+        <mxCell id="p7-36" parent="1" vertex="1" value="U1" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#FFFFFF;fontSize=17;fontStyle=1;fillColor=#4469A5;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="870" y="582" width="75" height="48" />
+        </mxCell>
+        <mxCell id="p7-37" parent="1" vertex="1" value="V1" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#FFFFFF;fontSize=17;fontStyle=1;fillColor=#057A71;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="950" y="582" width="75" height="48" />
+        </mxCell>
+        <mxCell id="p7-38" parent="1" vertex="1" value="…" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#FFFFFF;fontSize=17;fontStyle=1;fillColor=#506780;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="1030" y="582" width="75" height="48" />
+        </mxCell>
+        <mxCell id="p7-39" parent="1" vertex="1" value="U326" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#FFFFFF;fontSize=17;fontStyle=1;fillColor=#4469A5;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="1110" y="582" width="75" height="48" />
+        </mxCell>
+        <mxCell id="p7-40" parent="1" vertex="1" value="V326" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#FFFFFF;fontSize=17;fontStyle=1;fillColor=#057A71;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="1190" y="582" width="75" height="48" />
+        </mxCell>
+        <mxCell id="p7-41" parent="1" vertex="1" value="RG8 纹理    ·    327 对 × 2 字节 × 720 行" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#506780;fontSize=16;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="710" y="638" width="555" height="35" />
+        </mxCell>
+        <mxCell id="p7-42" parent="1" vertex="1" value="旧路径从 U 行直接取 654 字节，跨过有效区并遗漏 V。修复后逐行交错 YUV420P，已有 NV12 直接复制。" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#B8462B;fontSize=17;fontStyle=1;fillColor=#FCEDE6;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="705" width="1220" height="60" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="probe-08" name="08-解码前的十包时序">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1320" pageHeight="860" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p8-2" parent="1" vertex="1" value="08" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#FFFFFF;fontSize=23;fontStyle=1;fillColor=#17314A;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="38" width="68" height="52" />
+        </mxCell>
+        <mxCell id="p8-3" parent="1" vertex="1" value="无线停顿时，解码前先等了 145 ms，随后集中收齐多包" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=30;fontStyle=1;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="140" y="35" width="1130" height="56" />
+        </mxCell>
+        <mxCell id="p8-4" parent="1" vertex="1" value="每条竖线表示一个普通视频包。四条时间轴分别从首包归零，USB 按相对 PTS 匹配，播放内容不同。" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#506780;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="104" width="1220" height="34" />
+        </mxCell>
+        <mxCell id="p8-5" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#D7E3ED;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="150" width="1220" height="2" />
+        </mxCell>
+        <mxCell id="p8-6" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#D7E3ED;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="791" width="1220" height="2" />
+        </mxCell>
+        <mxCell id="p8-7" parent="1" vertex="1" value="2026-12-24     /     RMX5010     ·     654 × 1440     /     docs/06-无线投屏优化/06-逐包对照与集中到帧.md" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#506780;fontSize=15;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="802" width="1190" height="36" />
+        </mxCell>
+        <mxCell id="p8-8" parent="1" vertex="1" value="USB    #513 – 522" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#057A71;fontSize=19;fontStyle=1;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="182" width="245" height="40" />
+        </mxCell>
+        <mxCell id="p8-9" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#D7E3ED;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="280" y="227" width="1" height="124" />
+        </mxCell>
+        <mxCell id="p8-10" parent="1" vertex="1" value="0" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#506780;fontSize=15;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="251" y="182" width="58" height="38" />
+        </mxCell>
+        <mxCell id="p8-11" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#D7E3ED;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="398" y="227" width="1" height="124" />
+        </mxCell>
+        <mxCell id="p8-12" parent="1" vertex="1" value="20" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#506780;fontSize=15;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="369" y="182" width="58" height="38" />
+        </mxCell>
+        <mxCell id="p8-13" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#D7E3ED;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="516" y="227" width="1" height="124" />
+        </mxCell>
+        <mxCell id="p8-14" parent="1" vertex="1" value="40" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#506780;fontSize=15;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="487" y="182" width="58" height="38" />
+        </mxCell>
+        <mxCell id="p8-15" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#D7E3ED;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="634" y="227" width="1" height="124" />
+        </mxCell>
+        <mxCell id="p8-16" parent="1" vertex="1" value="60" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#506780;fontSize=15;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="605" y="182" width="58" height="38" />
+        </mxCell>
+        <mxCell id="p8-17" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#D7E3ED;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="752" y="227" width="1" height="124" />
+        </mxCell>
+        <mxCell id="p8-18" parent="1" vertex="1" value="80" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#506780;fontSize=15;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="723" y="182" width="58" height="38" />
+        </mxCell>
+        <mxCell id="p8-19" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#D7E3ED;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="870" y="227" width="1" height="124" />
+        </mxCell>
+        <mxCell id="p8-20" parent="1" vertex="1" value="100" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#506780;fontSize=15;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="841" y="182" width="58" height="38" />
+        </mxCell>
+        <mxCell id="p8-21" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#D7E3ED;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="988" y="227" width="1" height="124" />
+        </mxCell>
+        <mxCell id="p8-22" parent="1" vertex="1" value="120" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#506780;fontSize=15;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="959" y="182" width="58" height="38" />
+        </mxCell>
+        <mxCell id="p8-23" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#D7E3ED;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="1106" y="227" width="1" height="124" />
+        </mxCell>
+        <mxCell id="p8-24" parent="1" vertex="1" value="140" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#506780;fontSize=15;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="1077" y="182" width="58" height="38" />
+        </mxCell>
+        <mxCell id="p8-25" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#D7E3ED;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="1224" y="227" width="1" height="124" />
+        </mxCell>
+        <mxCell id="p8-26" parent="1" vertex="1" value="160" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#506780;fontSize=15;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="1195" y="182" width="58" height="38" />
+        </mxCell>
+        <mxCell id="p8-27" parent="1" vertex="1" value="ms" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#506780;fontSize=15;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="1240" y="182" width="38" height="38" />
+        </mxCell>
+        <mxCell id="p8-28" parent="1" vertex="1" value="手机 PTS" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#4469A5;fontSize=17;fontStyle=1;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="238" width="216" height="40" />
+        </mxCell>
+        <mxCell id="p8-29" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#D7E3ED;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="280" y="258" width="945" height="2" />
+        </mxCell>
+        <mxCell id="p8-30" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#4469A5;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="279.0" y="241" width="4" height="34" />
+        </mxCell>
+        <mxCell id="p8-31" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#4469A5;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="328.67" y="241" width="4" height="34" />
+        </mxCell>
+        <mxCell id="p8-32" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#4469A5;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="378.11" y="241" width="4" height="34" />
+        </mxCell>
+        <mxCell id="p8-33" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#4469A5;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="429.04" y="241" width="4" height="34" />
+        </mxCell>
+        <mxCell id="p8-34" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#4469A5;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="477.43" y="241" width="4" height="34" />
+        </mxCell>
+        <mxCell id="p8-35" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#4469A5;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="525.28" y="241" width="4" height="34" />
+        </mxCell>
+        <mxCell id="p8-36" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#4469A5;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="574.98" y="241" width="4" height="34" />
+        </mxCell>
+        <mxCell id="p8-37" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#4469A5;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="624.8" y="241" width="4" height="34" />
+        </mxCell>
+        <mxCell id="p8-38" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#4469A5;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="671.31" y="241" width="4" height="34" />
+        </mxCell>
+        <mxCell id="p8-39" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#4469A5;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="723.13" y="241" width="4" height="34" />
+        </mxCell>
+        <mxCell id="p8-40" parent="1" vertex="1" value="电脑收齐包" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#057A71;fontSize=17;fontStyle=1;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="304" width="216" height="40" />
+        </mxCell>
+        <mxCell id="p8-41" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#D7E3ED;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="280" y="324" width="945" height="2" />
+        </mxCell>
+        <mxCell id="p8-42" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#057A71;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="279.0" y="307" width="4" height="34" />
+        </mxCell>
+        <mxCell id="p8-43" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#057A71;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="324.36" y="307" width="4" height="34" />
+        </mxCell>
+        <mxCell id="p8-44" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#057A71;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="371.49" y="307" width="4" height="34" />
+        </mxCell>
+        <mxCell id="p8-45" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#057A71;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="432.36" y="307" width="4" height="34" />
+        </mxCell>
+        <mxCell id="p8-46" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#057A71;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="468.09" y="307" width="4" height="34" />
+        </mxCell>
+        <mxCell id="p8-47" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#057A71;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="527.2" y="307" width="4" height="34" />
+        </mxCell>
+        <mxCell id="p8-48" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#057A71;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="569.99" y="307" width="4" height="34" />
+        </mxCell>
+        <mxCell id="p8-49" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#057A71;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="615.93" y="307" width="4" height="34" />
+        </mxCell>
+        <mxCell id="p8-50" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#057A71;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="660.94" y="307" width="4" height="34" />
+        </mxCell>
+        <mxCell id="p8-51" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#057A71;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="695.19" y="307" width="4" height="34" />
+        </mxCell>
+        <mxCell id="p8-52" parent="1" vertex="1" value="WiFi    #1850 – 1859" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#B8462B;fontSize=19;fontStyle=1;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="391" width="245" height="40" />
+        </mxCell>
+        <mxCell id="p8-53" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#D7E3ED;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="280" y="436" width="1" height="124" />
+        </mxCell>
+        <mxCell id="p8-54" parent="1" vertex="1" value="0" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#506780;fontSize=15;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="251" y="391" width="58" height="38" />
+        </mxCell>
+        <mxCell id="p8-55" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#D7E3ED;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="398" y="436" width="1" height="124" />
+        </mxCell>
+        <mxCell id="p8-56" parent="1" vertex="1" value="20" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#506780;fontSize=15;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="369" y="391" width="58" height="38" />
+        </mxCell>
+        <mxCell id="p8-57" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#D7E3ED;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="516" y="436" width="1" height="124" />
+        </mxCell>
+        <mxCell id="p8-58" parent="1" vertex="1" value="40" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#506780;fontSize=15;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="487" y="391" width="58" height="38" />
+        </mxCell>
+        <mxCell id="p8-59" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#D7E3ED;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="634" y="436" width="1" height="124" />
+        </mxCell>
+        <mxCell id="p8-60" parent="1" vertex="1" value="60" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#506780;fontSize=15;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="605" y="391" width="58" height="38" />
+        </mxCell>
+        <mxCell id="p8-61" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#D7E3ED;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="752" y="436" width="1" height="124" />
+        </mxCell>
+        <mxCell id="p8-62" parent="1" vertex="1" value="80" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#506780;fontSize=15;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="723" y="391" width="58" height="38" />
+        </mxCell>
+        <mxCell id="p8-63" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#D7E3ED;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="870" y="436" width="1" height="124" />
+        </mxCell>
+        <mxCell id="p8-64" parent="1" vertex="1" value="100" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#506780;fontSize=15;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="841" y="391" width="58" height="38" />
+        </mxCell>
+        <mxCell id="p8-65" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#D7E3ED;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="988" y="436" width="1" height="124" />
+        </mxCell>
+        <mxCell id="p8-66" parent="1" vertex="1" value="120" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#506780;fontSize=15;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="959" y="391" width="58" height="38" />
+        </mxCell>
+        <mxCell id="p8-67" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#D7E3ED;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="1106" y="436" width="1" height="124" />
+        </mxCell>
+        <mxCell id="p8-68" parent="1" vertex="1" value="140" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#506780;fontSize=15;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="1077" y="391" width="58" height="38" />
+        </mxCell>
+        <mxCell id="p8-69" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#D7E3ED;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="1224" y="436" width="1" height="124" />
+        </mxCell>
+        <mxCell id="p8-70" parent="1" vertex="1" value="160" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#506780;fontSize=15;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="1195" y="391" width="58" height="38" />
+        </mxCell>
+        <mxCell id="p8-71" parent="1" vertex="1" value="ms" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#506780;fontSize=15;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="1240" y="391" width="38" height="38" />
+        </mxCell>
+        <mxCell id="p8-72" parent="1" vertex="1" value="手机 PTS" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#4469A5;fontSize=17;fontStyle=1;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="447" width="216" height="40" />
+        </mxCell>
+        <mxCell id="p8-73" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#D7E3ED;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="280" y="467" width="945" height="2" />
+        </mxCell>
+        <mxCell id="p8-74" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#4469A5;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="279.0" y="450" width="4" height="34" />
+        </mxCell>
+        <mxCell id="p8-75" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#4469A5;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="328.35" y="450" width="4" height="34" />
+        </mxCell>
+        <mxCell id="p8-76" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#4469A5;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="378.5" y="450" width="4" height="34" />
+        </mxCell>
+        <mxCell id="p8-77" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#4469A5;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="429.58" y="450" width="4" height="34" />
+        </mxCell>
+        <mxCell id="p8-78" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#4469A5;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="478.36" y="450" width="4" height="34" />
+        </mxCell>
+        <mxCell id="p8-79" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#4469A5;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="525.05" y="450" width="4" height="34" />
+        </mxCell>
+        <mxCell id="p8-80" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#4469A5;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="574.7" y="450" width="4" height="34" />
+        </mxCell>
+        <mxCell id="p8-81" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#4469A5;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="624.01" y="450" width="4" height="34" />
+        </mxCell>
+        <mxCell id="p8-82" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#4469A5;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="671.81" y="450" width="4" height="34" />
+        </mxCell>
+        <mxCell id="p8-83" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#4469A5;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="721.64" y="450" width="4" height="34" />
+        </mxCell>
+        <mxCell id="p8-84" parent="1" vertex="1" value="电脑收齐包" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#B8462B;fontSize=17;fontStyle=1;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="513" width="216" height="40" />
+        </mxCell>
+        <mxCell id="p8-85" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#D7E3ED;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="280" y="533" width="945" height="2" />
+        </mxCell>
+        <mxCell id="p8-86" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#B8462B;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="279.0" y="516" width="2.5" height="34" />
+        </mxCell>
+        <mxCell id="p8-87" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#B8462B;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="1135.13" y="516" width="2.5" height="34" />
+        </mxCell>
+        <mxCell id="p8-88" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#B8462B;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="1140.91" y="516" width="2.5" height="34" />
+        </mxCell>
+        <mxCell id="p8-89" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#B8462B;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="1145.18" y="516" width="2.5" height="34" />
+        </mxCell>
+        <mxCell id="p8-90" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#B8462B;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="1149.14" y="516" width="2.5" height="34" />
+        </mxCell>
+        <mxCell id="p8-91" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#B8462B;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="1153.46" y="516" width="2.5" height="34" />
+        </mxCell>
+        <mxCell id="p8-92" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#B8462B;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="1158.15" y="516" width="2.5" height="34" />
+        </mxCell>
+        <mxCell id="p8-93" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#B8462B;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="1162.04" y="516" width="2.5" height="34" />
+        </mxCell>
+        <mxCell id="p8-94" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#B8462B;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="1166.34" y="516" width="2.5" height="34" />
+        </mxCell>
+        <mxCell id="p8-95" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#B8462B;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="1170.89" y="516" width="2.5" height="34" />
+        </mxCell>
+        <mxCell id="p8-96" parent="1" vertex="1" value="145.106 ms 后收齐下一包，接着 6.062 ms 内又收齐 8 包" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#B8462B;fontSize=19;fontStyle=1;fillColor=#FCEDE6;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="305" y="508" width="790" height="46" />
+        </mxCell>
+        <mxCell id="p8-97" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#F2F6FA;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="605" width="293" height="92" />
+        </mxCell>
+        <mxCell id="p8-98" parent="1" vertex="1" value="8.364 ms" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=23;fontStyle=1;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="611" width="293" height="42" />
+        </mxCell>
+        <mxCell id="p8-99" parent="1" vertex="1" value="手机 PTS 差" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#506780;fontSize=16;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="653" width="293" height="32" />
+        </mxCell>
+        <mxCell id="p8-100" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#F2F6FA;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="359" y="605" width="293" height="92" />
+        </mxCell>
+        <mxCell id="p8-101" parent="1" vertex="1" value="144.375 ms" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#B8462B;fontSize=23;fontStyle=1;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="359" y="611" width="293" height="42" />
+        </mxCell>
+        <mxCell id="p8-102" parent="1" vertex="1" value="读线程等待" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#506780;fontSize=16;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="359" y="653" width="293" height="32" />
+        </mxCell>
+        <mxCell id="p8-103" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#F2F6FA;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="668" y="605" width="293" height="92" />
+        </mxCell>
+        <mxCell id="p8-104" parent="1" vertex="1" value="0.818 ms" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=23;fontStyle=1;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="668" y="611" width="293" height="42" />
+        </mxCell>
+        <mxCell id="p8-105" parent="1" vertex="1" value="Push 含围栏" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#506780;fontSize=16;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="668" y="653" width="293" height="32" />
+        </mxCell>
+        <mxCell id="p8-106" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#F2F6FA;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="977" y="605" width="293" height="92" />
+        </mxCell>
+        <mxCell id="p8-107" parent="1" vertex="1" value="144.467 ms" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=23;fontStyle=1;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="977" y="611" width="293" height="42" />
+        </mxCell>
+        <mxCell id="p8-108" parent="1" vertex="1" value="新帧交换间隔" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#506780;fontSize=16;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="977" y="653" width="293" height="32" />
+        </mxCell>
+        <mxCell id="p8-109" parent="1" vertex="1" value="无线 #1851    /    画布到交换仅 1.108 ms。收齐包后，应用缓存仍有 52,554 字节。" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=1;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="710" width="1220" height="32" />
+        </mxCell>
+        <mxCell id="p8-110" parent="1" vertex="1" value="记录点在电脑应用层。手机 PTS 不能当作实际发送时刻，不能据此区分编码、ADB、TCP、无线环境与调度。" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#506780;fontSize=16;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="747" width="1220" height="28" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="probe-09" name="09-无线七组上滑对照">
+    <mxGraphModel grid="1" gridSize="10" page="1" pageScale="1" pageWidth="1320" pageHeight="860" background="#FFFFFF">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p9-2" parent="1" vertex="1" value="09" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#FFFFFF;fontSize=23;fontStyle=1;fillColor=#17314A;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="38" width="68" height="52" />
+        </mxCell>
+        <mxCell id="p9-3" parent="1" vertex="1" value="4 Mbps 组的长停顿较少，仍需在相同内容下复测" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=30;fontStyle=1;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="140" y="35" width="1130" height="56" />
+        </mxCell>
+        <mxCell id="p9-4" parent="1" vertex="1" value="各组 30 秒，6 次上滑，均为 GPU。A、G 是 8 Mbps 基线。两列交换间隔均只计上滑后 1 秒内完整发生的间隔。" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#506780;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="104" width="1220" height="34" />
+        </mxCell>
+        <mxCell id="p9-5" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#D7E3ED;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="150" width="1220" height="2" />
+        </mxCell>
+        <mxCell id="p9-6" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#D7E3ED;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="791" width="1220" height="2" />
+        </mxCell>
+        <mxCell id="p9-7" parent="1" vertex="1" value="2026-12-24     /     RMX5010     ·     654 × 1440     /     docs/06-无线投屏优化/07-无线参数实测.md" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#506780;fontSize=15;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="802" width="1190" height="36" />
+        </mxCell>
+        <mxCell id="p9-8" parent="1" vertex="1" value="组" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#FFFFFF;fontSize=16;fontStyle=1;fillColor=#17314A;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="178" width="70" height="50" />
+        </mxCell>
+        <mxCell id="p9-9" parent="1" vertex="1" value="Mbps" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#FFFFFF;fontSize=16;fontStyle=1;fillColor=#17314A;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="120" y="178" width="118" height="50" />
+        </mxCell>
+        <mxCell id="p9-10" parent="1" vertex="1" value="帧率上限" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#FFFFFF;fontSize=16;fontStyle=1;fillColor=#17314A;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="238" y="178" width="125" height="50" />
+        </mxCell>
+        <mxCell id="p9-11" parent="1" vertex="1" value="状态查询" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#FFFFFF;fontSize=16;fontStyle=1;fillColor=#17314A;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="363" y="178" width="120" height="50" />
+        </mxCell>
+        <mxCell id="p9-12" parent="1" vertex="1" value="淘汰比例" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#FFFFFF;fontSize=16;fontStyle=1;fillColor=#17314A;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="483" y="178" width="139" height="50" />
+        </mxCell>
+        <mxCell id="p9-13" parent="1" vertex="1" value="收包 P99 (ms)" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#FFFFFF;fontSize=16;fontStyle=1;fillColor=#17314A;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="622" y="178" width="167" height="50" />
+        </mxCell>
+        <mxCell id="p9-14" parent="1" vertex="1" value="≥50 ms" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#FFFFFF;fontSize=16;fontStyle=1;fillColor=#17314A;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="789" y="178" width="132" height="50" />
+        </mxCell>
+        <mxCell id="p9-15" parent="1" vertex="1" value="≥100 ms  次数" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#FFFFFF;fontSize=16;fontStyle=1;fillColor=#17314A;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="921" y="178" width="349" height="50" />
+        </mxCell>
+        <mxCell id="p9-16" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#F2F6FA;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="230" width="1220" height="56" />
+        </mxCell>
+        <mxCell id="p9-17" parent="1" vertex="1" value="A" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=1;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="230" width="70" height="56" />
+        </mxCell>
+        <mxCell id="p9-18" parent="1" vertex="1" value="8" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="120" y="230" width="118" height="56" />
+        </mxCell>
+        <mxCell id="p9-19" parent="1" vertex="1" value="不限" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="238" y="230" width="125" height="56" />
+        </mxCell>
+        <mxCell id="p9-20" parent="1" vertex="1" value="开" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="363" y="230" width="120" height="56" />
+        </mxCell>
+        <mxCell id="p9-21" parent="1" vertex="1" value="31.82%" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="483" y="230" width="139" height="56" />
+        </mxCell>
+        <mxCell id="p9-22" parent="1" vertex="1" value="119.743" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="622" y="230" width="167" height="56" />
+        </mxCell>
+        <mxCell id="p9-23" parent="1" vertex="1" value="17" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="789" y="230" width="132" height="56" />
+        </mxCell>
+        <mxCell id="p9-24" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#4469A5;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="945" y="247" width="138" height="22" />
+        </mxCell>
+        <mxCell id="p9-25" parent="1" vertex="1" value="6" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=1;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="1093" y="230" width="50" height="56" />
+        </mxCell>
+        <mxCell id="p9-26" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#E3F6F1;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="288" width="1220" height="56" />
+        </mxCell>
+        <mxCell id="p9-27" parent="1" vertex="1" value="B" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#057A71;fontSize=17;fontStyle=1;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="288" width="70" height="56" />
+        </mxCell>
+        <mxCell id="p9-28" parent="1" vertex="1" value="4" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#057A71;fontSize=17;fontStyle=1;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="120" y="288" width="118" height="56" />
+        </mxCell>
+        <mxCell id="p9-29" parent="1" vertex="1" value="不限" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#057A71;fontSize=17;fontStyle=1;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="238" y="288" width="125" height="56" />
+        </mxCell>
+        <mxCell id="p9-30" parent="1" vertex="1" value="开" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#057A71;fontSize=17;fontStyle=1;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="363" y="288" width="120" height="56" />
+        </mxCell>
+        <mxCell id="p9-31" parent="1" vertex="1" value="8.96%" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#057A71;fontSize=17;fontStyle=1;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="483" y="288" width="139" height="56" />
+        </mxCell>
+        <mxCell id="p9-32" parent="1" vertex="1" value="48.666" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#057A71;fontSize=17;fontStyle=1;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="622" y="288" width="167" height="56" />
+        </mxCell>
+        <mxCell id="p9-33" parent="1" vertex="1" value="16" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#057A71;fontSize=17;fontStyle=1;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="789" y="288" width="132" height="56" />
+        </mxCell>
+        <mxCell id="p9-34" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#057A71;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="945" y="305" width="23" height="22" />
+        </mxCell>
+        <mxCell id="p9-35" parent="1" vertex="1" value="1" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#057A71;fontSize=17;fontStyle=1;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="978" y="288" width="50" height="56" />
+        </mxCell>
+        <mxCell id="p9-36" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#F2F6FA;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="346" width="1220" height="56" />
+        </mxCell>
+        <mxCell id="p9-37" parent="1" vertex="1" value="C" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=1;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="346" width="70" height="56" />
+        </mxCell>
+        <mxCell id="p9-38" parent="1" vertex="1" value="12" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="120" y="346" width="118" height="56" />
+        </mxCell>
+        <mxCell id="p9-39" parent="1" vertex="1" value="不限" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="238" y="346" width="125" height="56" />
+        </mxCell>
+        <mxCell id="p9-40" parent="1" vertex="1" value="开" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="363" y="346" width="120" height="56" />
+        </mxCell>
+        <mxCell id="p9-41" parent="1" vertex="1" value="36.88%" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="483" y="346" width="139" height="56" />
+        </mxCell>
+        <mxCell id="p9-42" parent="1" vertex="1" value="124.198" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="622" y="346" width="167" height="56" />
+        </mxCell>
+        <mxCell id="p9-43" parent="1" vertex="1" value="30" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="789" y="346" width="132" height="56" />
+        </mxCell>
+        <mxCell id="p9-44" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#B8462B;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="945" y="363" width="207" height="22" />
+        </mxCell>
+        <mxCell id="p9-45" parent="1" vertex="1" value="9" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=1;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="1162" y="346" width="50" height="56" />
+        </mxCell>
+        <mxCell id="p9-46" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#FFFFFF;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="404" width="1220" height="56" />
+        </mxCell>
+        <mxCell id="p9-47" parent="1" vertex="1" value="D" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=1;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="404" width="70" height="56" />
+        </mxCell>
+        <mxCell id="p9-48" parent="1" vertex="1" value="6" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="120" y="404" width="118" height="56" />
+        </mxCell>
+        <mxCell id="p9-49" parent="1" vertex="1" value="不限" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="238" y="404" width="125" height="56" />
+        </mxCell>
+        <mxCell id="p9-50" parent="1" vertex="1" value="开" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="363" y="404" width="120" height="56" />
+        </mxCell>
+        <mxCell id="p9-51" parent="1" vertex="1" value="26.86%" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="483" y="404" width="139" height="56" />
+        </mxCell>
+        <mxCell id="p9-52" parent="1" vertex="1" value="88.859" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="622" y="404" width="167" height="56" />
+        </mxCell>
+        <mxCell id="p9-53" parent="1" vertex="1" value="21" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="789" y="404" width="132" height="56" />
+        </mxCell>
+        <mxCell id="p9-54" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#4469A5;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="945" y="421" width="46" height="22" />
+        </mxCell>
+        <mxCell id="p9-55" parent="1" vertex="1" value="2" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=1;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="1001" y="404" width="50" height="56" />
+        </mxCell>
+        <mxCell id="p9-56" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#F2F6FA;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="462" width="1220" height="56" />
+        </mxCell>
+        <mxCell id="p9-57" parent="1" vertex="1" value="E" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=1;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="462" width="70" height="56" />
+        </mxCell>
+        <mxCell id="p9-58" parent="1" vertex="1" value="8" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="120" y="462" width="118" height="56" />
+        </mxCell>
+        <mxCell id="p9-59" parent="1" vertex="1" value="60" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="238" y="462" width="125" height="56" />
+        </mxCell>
+        <mxCell id="p9-60" parent="1" vertex="1" value="开" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="363" y="462" width="120" height="56" />
+        </mxCell>
+        <mxCell id="p9-61" parent="1" vertex="1" value="10.91%" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="483" y="462" width="139" height="56" />
+        </mxCell>
+        <mxCell id="p9-62" parent="1" vertex="1" value="144.731" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="622" y="462" width="167" height="56" />
+        </mxCell>
+        <mxCell id="p9-63" parent="1" vertex="1" value="34" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="789" y="462" width="132" height="56" />
+        </mxCell>
+        <mxCell id="p9-64" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#B8462B;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="945" y="479" width="253" height="22" />
+        </mxCell>
+        <mxCell id="p9-65" parent="1" vertex="1" value="11" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=1;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="1208" y="462" width="50" height="56" />
+        </mxCell>
+        <mxCell id="p9-66" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#FFFFFF;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="520" width="1220" height="56" />
+        </mxCell>
+        <mxCell id="p9-67" parent="1" vertex="1" value="F" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=1;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="520" width="70" height="56" />
+        </mxCell>
+        <mxCell id="p9-68" parent="1" vertex="1" value="8" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="120" y="520" width="118" height="56" />
+        </mxCell>
+        <mxCell id="p9-69" parent="1" vertex="1" value="不限" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="238" y="520" width="125" height="56" />
+        </mxCell>
+        <mxCell id="p9-70" parent="1" vertex="1" value="关" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="363" y="520" width="120" height="56" />
+        </mxCell>
+        <mxCell id="p9-71" parent="1" vertex="1" value="18.03%" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="483" y="520" width="139" height="56" />
+        </mxCell>
+        <mxCell id="p9-72" parent="1" vertex="1" value="63.891" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="622" y="520" width="167" height="56" />
+        </mxCell>
+        <mxCell id="p9-73" parent="1" vertex="1" value="15" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="789" y="520" width="132" height="56" />
+        </mxCell>
+        <mxCell id="p9-74" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#4469A5;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="945" y="537" width="92" height="22" />
+        </mxCell>
+        <mxCell id="p9-75" parent="1" vertex="1" value="4" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=1;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="1047" y="520" width="50" height="56" />
+        </mxCell>
+        <mxCell id="p9-76" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#F2F6FA;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="578" width="1220" height="56" />
+        </mxCell>
+        <mxCell id="p9-77" parent="1" vertex="1" value="G" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=1;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="578" width="70" height="56" />
+        </mxCell>
+        <mxCell id="p9-78" parent="1" vertex="1" value="8" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="120" y="578" width="118" height="56" />
+        </mxCell>
+        <mxCell id="p9-79" parent="1" vertex="1" value="不限" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="238" y="578" width="125" height="56" />
+        </mxCell>
+        <mxCell id="p9-80" parent="1" vertex="1" value="开" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="363" y="578" width="120" height="56" />
+        </mxCell>
+        <mxCell id="p9-81" parent="1" vertex="1" value="35.97%" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="483" y="578" width="139" height="56" />
+        </mxCell>
+        <mxCell id="p9-82" parent="1" vertex="1" value="91.514" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="622" y="578" width="167" height="56" />
+        </mxCell>
+        <mxCell id="p9-83" parent="1" vertex="1" value="18" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="789" y="578" width="132" height="56" />
+        </mxCell>
+        <mxCell id="p9-84" parent="1" vertex="1" value="" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=center;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=0;fillColor=#4469A5;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="945" y="595" width="161" height="22" />
+        </mxCell>
+        <mxCell id="p9-85" parent="1" vertex="1" value="7" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=1;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="1116" y="578" width="50" height="56" />
+        </mxCell>
+        <mxCell id="p9-86" parent="1" vertex="1" value="4 Mbps 组有 1 次 ≥100 ms 的长间隔，仍有 16 次 ≥50 ms 的间隔。限制到 60 fps 后，淘汰比例下降，长停顿仍多。" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#17314A;fontSize=17;fontStyle=1;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="653" width="1220" height="36" />
+        </mxCell>
+        <mxCell id="p9-87" parent="1" vertex="1" value="收包 P99 按手机 PTS 差在 (0, 17] ms 的完整包计算。60 fps 的正常间隔接近筛选上限，不宜直接横比。" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#506780;fontSize=16;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="697" width="1220" height="33" />
+        </mxCell>
+        <mxCell id="p9-88" parent="1" vertex="1" value="仅 F 组在测试副本关闭 WiFi 状态查询。各变体只测一轮，画质未量化。下一步交错复测 8、4、4、8 Mbps。" style="rounded=0;arcSize=10;whiteSpace=wrap;html=1;align=left;verticalAlign=middle;fontFamily=Microsoft YaHei;fontColor=#506780;fontSize=16;fontStyle=0;fillColor=none;strokeColor=none;spacing=0;">
+          <mxGeometry as="geometry" x="50" y="737" width="1220" height="33" />
         </mxCell>
       </root>
     </mxGraphModel>
