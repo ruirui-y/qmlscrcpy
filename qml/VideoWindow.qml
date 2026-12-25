@@ -75,8 +75,16 @@ Window
             return
         }
         pinned = true
-        x = Math.max(0, Screen.desktopAvailableWidth - width - 16)
-        y = 16
+        const primary = appSettings.PrimaryScreenGeometry()
+        if (primary.width > 0 && primary.height > 0)
+        {
+            x = primary.x + primary.width - width - 16
+            y = primary.y + 16
+            return
+        }
+        // 没有取到主屏时按当前屏幕兜底，避免测试窗口跑到整个虚拟桌面的最右端。
+        x = Screen.virtualX + Screen.width - width - 16
+        y = Screen.virtualY + 16
     }
 
     // 一个按钮：文字 + 选中态配色 + 悬停提示 + 点击回调
@@ -386,7 +394,7 @@ Window
 
         applying = true
         const position = appSettings.VideoPosition("video_pos")
-        if (position.x >= 0 && position.y >= 0)
+        if (!appSettings.TestWindowRight() && position.x >= 0 && position.y >= 0)
         {
             x = position.x
             y = position.y

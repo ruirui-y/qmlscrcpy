@@ -4,6 +4,7 @@
 #include <QPoint>
 #include <QRect>
 #include <QString>
+#include <QVariantMap>
 
 // 两个 INI，职责分开：
 //   config.ini  用户手改（日志级别、采集参数），程序只读，注释不会被 QSettings 破坏
@@ -81,6 +82,7 @@ public:
     bool DirectVideo() const;
     int VideoPacingMs() const;
     Q_INVOKABLE bool TestWindowRight() const;
+    Q_INVOKABLE QVariantMap PrimaryScreenGeometry() const;
     int VideoBitRate(const QString &profile = QString()) const;
     int VideoMaxFps(const QString &profile = QString()) const;                                  // 0 = 不限帧（跟着屏幕刷新走）
     void SetVideoBitRate(int bit_rate, const QString &profile = QString());                     // 界面里调过的码率写 window.ini

@@ -5,7 +5,9 @@
 #include <QCoreApplication>
 #include <QDir>
 #include <QFile>
+#include <QGuiApplication>
 #include <QSettings>
+#include <QScreen>
 #include "base/task_runner.h"
 
 namespace
@@ -508,6 +510,22 @@ int AppSettings::VideoPacingMs() const
 bool AppSettings::TestWindowRight() const
 {
     return qEnvironmentVariableIntValue("QS_TEST_WINDOW_RIGHT") == 1;
+}
+
+QVariantMap AppSettings::PrimaryScreenGeometry() const
+{
+    const QScreen *screen = QGuiApplication::primaryScreen();
+    if (screen == nullptr)
+    {
+        return {};
+    }
+    const QRect geometry = screen->availableGeometry();
+    return {
+        {QStringLiteral("x"), geometry.x()},
+        {QStringLiteral("y"), geometry.y()},
+        {QStringLiteral("width"), geometry.width()},
+        {QStringLiteral("height"), geometry.height()}
+    };
 }
 
 int AppSettings::VideoBitRate(const QString &profile) const
