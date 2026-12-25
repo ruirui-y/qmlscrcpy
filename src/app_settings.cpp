@@ -512,9 +512,24 @@ bool AppSettings::TestWindowRight() const
     return qEnvironmentVariableIntValue("QS_TEST_WINDOW_RIGHT") == 1;
 }
 
-QVariantMap AppSettings::PrimaryScreenGeometry() const
+QVariantMap AppSettings::TestWindowScreenGeometry() const
 {
+    const QList<QScreen *> screens = QGuiApplication::screens();
     const QScreen *screen = QGuiApplication::primaryScreen();
+    qreal refresh_rate = screen != nullptr ? screen->refreshRate() : 0.0;
+    for (const QScreen *candidate : screens)
+    {
+        if (candidate != nullptr && candidate->refreshRate() > refresh_rate)
+        {
+            screen = candidate;
+            refresh_rate = candidate->refreshRate();
+        }
+    }
+    // 某些 Windows 驱动不报告刷新率，保留第二块屏幕作为测试环境的兜底。
+    if ((screen == nullptr || refresh_rate <= 0.0) && screens.size() > 1)
+    {
+        screen = screens.at(1);
+    }
     if (screen == nullptr)
     {
         return {};

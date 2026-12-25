@@ -75,14 +75,14 @@ Window
             return
         }
         pinned = true
-        const primary = appSettings.PrimaryScreenGeometry()
-        if (primary.width > 0 && primary.height > 0)
+        const testScreen = appSettings.TestWindowScreenGeometry()
+        if (testScreen.width > 0 && testScreen.height > 0)
         {
-            x = primary.x + primary.width - width - 16
-            y = primary.y + 16
+            x = testScreen.x + testScreen.width - width - 16
+            y = testScreen.y + 16
             return
         }
-        // 没有取到主屏时按当前屏幕兜底，避免测试窗口跑到整个虚拟桌面的最右端。
+        // 没有取到测试屏时按当前屏幕兜底，避免测试窗口跑到整个虚拟桌面的最右端。
         x = Screen.virtualX + Screen.width - width - 16
         y = Screen.virtualY + 16
     }
