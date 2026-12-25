@@ -505,6 +505,11 @@ int AppSettings::VideoPacingMs() const
     return GetInt("video_wireless/pacing_ms");
 }
 
+bool AppSettings::TestWindowRight() const
+{
+    return qEnvironmentVariableIntValue("QS_TEST_WINDOW_RIGHT") == 1;
+}
+
 int AppSettings::VideoBitRate(const QString &profile) const
 {
     const QByteArray key = QStringLiteral("video_%1/bit_rate")

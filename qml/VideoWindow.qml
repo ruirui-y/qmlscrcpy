@@ -68,6 +68,17 @@ Window
         return landscape ? "video_pos_landscape" : "video_pos"
     }
 
+    function placeTestWindow()
+    {
+        if (!appSettings.TestWindowRight())
+        {
+            return
+        }
+        pinned = true
+        x = Math.max(0, Screen.desktopAvailableWidth - width - 16)
+        y = 16
+    }
+
     // 一个按钮：文字 + 选中态配色 + 悬停提示 + 点击回调
 
     RowLayout
@@ -381,6 +392,7 @@ Window
             y = position.y
         }
         applying = false
+        placeTestWindow()
     }
 
     // 用系统方式关窗（Alt+F4）也要断开，保持"没有窗口 = 没有连接"
@@ -521,6 +533,7 @@ Window
                 fitToFrame()
             }
             ready = true
+            placeTestWindow()
             // 立刻把自动定好的尺寸记下来，否则下次启动又要重新猜
             saveTimer.restart()
             return
