@@ -8,6 +8,10 @@
 #include <QGuiApplication>
 #include <QSettings>
 #include <QScreen>
+#ifdef Q_OS_WIN
+#include <QtGui/qscreen_platform.h>
+#include <windows.h>
+#endif
 #include "base/task_runner.h"
 
 namespace
@@ -515,20 +519,37 @@ bool AppSettings::TestWindowRight() const
 QVariantMap AppSettings::TestWindowScreenGeometry() const
 {
     const QList<QScreen *> screens = QGuiApplication::screens();
-    const QScreen *screen = QGuiApplication::primaryScreen();
-    qreal refresh_rate = screen != nullptr ? screen->refreshRate() : 0.0;
+    const QScreen *screen = nullptr;
+
+#ifdef Q_OS_WIN
+    // 测试用的 144Hz 显示器固定是 Windows 的 DISPLAY2，按原生显示器编号命中。
+    // Qt 的屏幕列表顺序和 Windows 的 DISPLAY 编号不是同一套顺序，不能直接取下标。
     for (const QScreen *candidate : screens)
     {
-        if (candidate != nullptr && candidate->refreshRate() > refresh_rate)
+        const auto *native_screen = candidate->nativeInterface<QNativeInterface::QWindowsScreen>();
+        if (native_screen == nullptr)
+        {
+            continue;
+        }
+        MONITORINFOEXW monitor_info{};
+        monitor_info.cbSize = sizeof(monitor_info);
+        if (GetMonitorInfoW(native_screen->handle(), &monitor_info) != FALSE
+            && QString::fromWCharArray(monitor_info.szDevice).compare(QStringLiteral("\\\\.\\DISPLAY2"),
+                                                                       Qt::CaseInsensitive)
+                   == 0)
         {
             screen = candidate;
-            refresh_rate = candidate->refreshRate();
+            break;
         }
     }
-    // 某些 Windows 驱动不报告刷新率，保留第二块屏幕作为测试环境的兜底。
-    if ((screen == nullptr || refresh_rate <= 0.0) && screens.size() > 1)
+#endif
+    if (screen == nullptr && screens.size() > 1)
     {
         screen = screens.at(1);
+    }
+    if (screen == nullptr)
+    {
+        screen = QGuiApplication::primaryScreen();
     }
     if (screen == nullptr)
     {
